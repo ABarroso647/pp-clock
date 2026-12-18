@@ -186,7 +186,7 @@ const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: 
 const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
 // Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
 // Alex had by far the best serve, Max and Adam next; wall serves were huge for everyone.
-const SERVES = { Alex: [0.30, 0.55], Max: [0.20, 0.55], Adam: [0.20, 0.45], Allen: [0.10, 0.35], Adrian: [0.08, 0.30], Cameron: [0.06, 0.30] };
+const SERVES = { Alex: [0.30, 0.55], Max: [0.20, 0.55], Adam: [0.20, 0.45], Allen: [0.10, 0.35], Adrian: [0.08, 0], Cameron: [0.06, 0] };   // Adrian & Cameron don't use the wall, even on serve
 // How much a wall serve hurts: Max's was a real weapon off the wall (and fast off it), Adam could sting too.
 const WALL_SERVE_BITE = { Alex: 0.14, Max: 0.18, Adam: 0.14, Allen: 0.10, Adrian: 0.08, Cameron: 0.08 };
 // Fast serves: the gamble behind the faults. Mostly Allen tried to blitz them and faulted plenty; Adam occasionally
