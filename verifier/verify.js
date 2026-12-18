@@ -340,7 +340,6 @@ for (const byFirst of [0, 1]) {
   for (let pi = 0; pi < peopleVals.length; pi++) {
     for (let ki = 0; ki < peopleKs.length; ki++) {
       const v = peopleVals[pi], k = peopleKs[ki];
-      addScene(`people_${pi}_${ki}`, "people", { b: v.b, bs: v.bs, t: v.t }, k, 1000 + ki * 733);
       addScene(`people_${pi}_${ki}`, "people", Object.assign({ b: v.b, bs: v.bs, t: v.t }, pbase), k, 1000 + ki * 733);
     }
   }

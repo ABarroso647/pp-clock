@@ -205,7 +205,6 @@ node verifier/verify.js
 
 Builds a host Berry interpreter with the TC001's single-float numeric config (first run
 clones `berry-lang/berry`, pinned) and compares the Berry app against
-`prototype/pingpong-sim.html`: 616 full 32×8 framebuffers for every move/player/score/callout/ice-bath/people/battery/
 `prototype/pingpong-sim.html`: 653 full 32×8 framebuffers for every move/player/score/callout/ice-bath/people/battery/
 temperature scene, plus seeded frame-by-frame simulation runs, button-loop checks and ladder state. Exits `PASS`
 or shows the first differing pixel/frame.
