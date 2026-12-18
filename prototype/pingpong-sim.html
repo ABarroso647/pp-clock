@@ -493,10 +493,15 @@ function drawRally(sc, k, t) {
   const TR = { smash: [[0.12, 0x9a3a10], [0.24, 0x502008]], curve: [[0.05, 0x7040a0], [0.10, 0x4a2880], [0.15, 0x2c1850]], snake: [[0.05, 0x30b050], [0.10, 0x1c7838], [0.15, 0x0e3c20]] };
   for (const [dp, col] of TR[cur.move] || []) { const [tx, ty] = ballAt(cur, Math.max(0, p - dp)); pixel(tx, ty, col); }
   const wallHit = (cur.move === "wall" || cur.move === "wallserve") && p > 0.27 && p < 0.44;
-  if (wallHit) {   // big flickering white burst where the ball slams the orange wall: 5 wide + sparks below
-    const hx = cur.by === 0 ? 13 : 18, flick = Math.floor(p * 100) % 2 === 0;
-    for (let i = -2; i <= 2; i++) pixel(hx + i, 0, flick ? 0xffffff : 0xffd6b0);
-    pixel(hx - 1, 1, 0xffffff); pixel(hx + 1, 1, 0xffffff); pixel(hx, 1, flick ? 0xffd6b0 : 0xffffff);
+  if (wallHit) {   // wall hit: the whole wall flashes rainbow and shakes left/right, with a white burst + sparks at the impact
+    const shake = Math.floor(t / 40) % 2 ? 1 : -1;
+    for (let x = TABLE_L; x <= TABLE_R; x++) pixel(x, 0, 0);   // clear the old wall row so the shake reads as movement
+    for (let x = TABLE_L; x <= TABLE_R; x++) pixel(x + shake, 0, hsv((x - TABLE_L) * 20 + t * 1.2 + (shake > 0 ? 30 : 0), 100, 100));
+    const hx = cur.by === 0 ? 13 : 18;
+    if (p < 0.34) {   // impact flash at the ball's contact column, plus sparks flung up/down
+      for (let i = -1; i <= 1; i++) pixel(hx + i, 0, 0xffffff);
+      pixel(hx - 2, 1, 0xffffff); pixel(hx + 2, 1, 0xffd6b0); pixel(hx, 1, 0xffffff);
+    }
   }
   if (cur.clip && Math.abs(p - 0.5) < 0.07) { pixel(x - 1, 4, 0xffffff); pixel(x, 4, 0xffffff); pixel(x + 1, 4, 0xffffff); }   // clips the net top
   if (cur.edge && p > 0.84 && p < 0.95) { const ex = cur.by === 0 ? TABLE_R : TABLE_L; pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff); }   // clips the far table edge
