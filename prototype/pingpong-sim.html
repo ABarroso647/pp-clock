@@ -142,47 +142,63 @@ function spr(x, y, rows, o = {}) {
 // Alex ~90% vs Max (Max beat him twice), ~98%+ vs everyone else; Max ~70% vs Adam and ~90% vs Allen;
 // Adam ~60% vs Allen; Adrian a bit below Adam/Allen; Cameron last. "form" = per-match swing (Allen: huge).
 const PLAYERS = [
-  { name: "Alex", colour: 0xffffff, cons: 0.992, ret: 0.72, form: 0.006,
+  { name: "Alex", colour: 0xffffff, cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006,
     mv: { normal: .35, chop: .25, curve: .25, wall: .10, spike: .05 },
-    traits: "Trickster: chops and curves everything. Lost to Max twice all term.",
-    head: [".h.hh.h.", ".HhHHhH.", "HHSSSSHH", "sSESSESs", ".SSSsSS.", ".SmWWmS.", "..SSSS..", ".TTTTTT."] },  // spiky hair, white tee
-  { name: "Max", colour: 0xff9040, cons: 0.952, ret: 0.90, form: 0.008,
+    traits: "Trickster: chops and curves everything, and by far the best serve. Lost to Max twice all term.",
+    head: ["...hh...", "..hHHh..", ".HHSSHH.", "sSESSESs", ".SSSsSS.", ".SmWWmS.", "..SSSS..", ".TTTTTT."] },  // hair spiked up to a point in the middle, white tee
+  { name: "Max", colour: 0xff9040, cons: 0.952, ret: 0.90, comp: 0.45, form: 0.008,
     mv: { normal: .60, chop: .15, curve: .05, wall: .10, spike: .10 },
     traits: "Gets everything back. Number 2 most of the term; owns Allen.",
     head: ["..HHHH..", ".HHHHHH.", "HSSSSSSH", "SSESSESS", "HSSSsSSH", "HSHHHHSH", ".HSmmSH.", ".VHHHHV."] },   // beard, black tee
-  { name: "Adam", colour: 0x5a8cff, cons: 0.940, ret: 0.55, form: 0.008, servePress: 0.20, lefty: true,
-    mv: { normal: .55, chop: .35, wall: .10 },
-    traits: "Left-handed, backhand only, extremely defensive: never spikes. Nasty backhand serves.",
+  { name: "Adam", colour: 0x5a8cff, cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, choke: { lead: 2, from: 8, amt: 0.012 },
+    mv: { chop: .90, wall: .10 },
+    traits: "Left-handed, backhand only, extremely defensive: chops everything, never spikes, no killer shot, so long rallies. Good serve (tied with Max). Consistent, but has bottled a lead (even against Alex).",
     head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut, blue hoodie
-  { name: "Allen", colour: 0xffd000, cons: 0.947, ret: 0.50, form: 0.025, spikeErr: 0.13,
-    mv: { normal: .40, chop: .05, wall: .10, spike: .45 },
-    traits: "Spikes everything and misses a lot of them. Very high highs, very low lows.",
+  { name: "Allen", colour: 0xffd000, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, spikeErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
+    mv: { normal: .45, wall: .10, spike: .45 },
+    traits: "Spikes everything (never chops) and misses a lot of them. Very high highs, very low lows. Flies out to early leads, then throws them.",
     head: ["..JJJJ..", "JJJJSJJJ", "JJSSSSJJ", "SUEUUEUS", ".SSSsSS.", ".SWWWWS.", "..SSSS..", "SSWWWWSS"] },  // gold glasses, tank top
-  { name: "Adrian", colour: 0xc8a050, cons: 0.925, ret: 0.50, form: 0.012,
+  { name: "Adrian", colour: 0xc8a050, cons: 0.927, ret: 0.50, comp: 0.22, form: 0.012,
     mv: { normal: .80, chop: .10, wall: .10 },
     traits: "Bog standard. A bit below Adam and Allen, can still take games off them.",
-    head: ["..HHHH..", ".HHHHHH.", ".HSSSSH.", ".SESSES.", ".SSSsSS.", ".SWWWWS.", "..SSSS..", ".VYVVYV."] },  // gold chain
-  { name: "Cameron", colour: 0x9aa0a8, cons: 0.900, ret: 0.40, form: 0.012,
+    head: ["..HHHH..", ".HHHHHH.", ".HSSSSH.", ".SESSES.", ".SSSsSS.", ".SWWWWS.", "..SSSS..", ".wwwYww."] },  // heather-grey Abercrombie-type tee, chain
+  { name: "Cameron", colour: 0x9aa0a8, cons: 0.900, ret: 0.40, comp: 0.10, form: 0.012,
     mv: { normal: .85, wall: .15 },
     traits: "Bog standard, all black, last on the ladder. Has a puncher's chance.",
     head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
 ];
-const MOVES = { serve: { p: 0.05, e: 0.01 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, spike: { p: 0.26, e: 0.12 } };
+const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, spike: { p: 0.26, e: 0.12 } };
+const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
+// Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
+// Alex had by far the best serve, Max and Adam next; wall serves were huge for everyone.
+const SERVES = { Alex: [0.30, 0.55], Max: [0.20, 0.45], Adam: [0.20, 0.45], Allen: [0.10, 0.35], Adrian: [0.08, 0.30], Cameron: [0.06, 0.30] };
+const WALL_SERVE = 0.12;        // extra pressure a wall serve adds
+PLAYERS.forEach(p => [p.serve, p.wallServe] = SERVES[p.name]);
 const head = (i, x, y, t, o = {}) => spr(x, y, PLAYERS[i].head, { ...o, map: { ...(o.map || {}), ...((t + i * 977) % 4300 < 130 ? { E: "s" } : {}) } });
 
 // ═════════════ engine ═════════════
 const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / Math.sqrt(0.5); };
 function pickMove(mv) { let x = Math.random(); for (const k in mv) { x -= mv[k]; if (x <= 0) return k; } return "normal"; }
 // one rally, shot by shot. Each shot: make chance = form-adjusted consistency − the move's own risk − incoming pressure × (1 − return skill)
+// momentum: some players start hot or tighten up when they're ahead
+function pointCons(m, side) {
+  const pl = PLAYERS[m.p[side]], me = m.s[side], them = m.s[1 - side];
+  let c = m.cons[side];
+  if (pl.early && me + them < 8) c += pl.early;
+  if (pl.choke && me >= pl.choke.from && me - them >= pl.choke.lead) c -= pl.choke.amt;
+  return c;
+}
 function rally(m, server) {
-  const shots = []; let by = server, inP = 0;
+  const shots = [], cons = [pointCons(m, 0), pointCons(m, 1)]; let by = server, inP = 0;
   for (let n = 0; n < 60; n++) {
-    const pl = PLAYERS[m.p[by]], move = n === 0 ? (Math.random() < (pl.mv.wall || 0) * 1.5 ? "wall" : "serve") : pickMove(pl.mv);
+    const pl = PLAYERS[m.p[by]], move = n === 0 ? (Math.random() < pl.wallServe ? "wallserve" : "serve") : pickMove(pl.mv);
     const err = move === "spike" && pl.spikeErr != null ? pl.spikeErr : MOVES[move].e;
-    const made = Math.random() < m.cons[by] - err - inP * (1 - pl.ret);
+    // serves almost always go in; every extra shot adds pressure (less for composed players) so rallies stay ping-pong length
+    const made = Math.random() < (n === 0 ? Math.min(0.99, cons[by] + 0.04) - err : cons[by] - err - inP * (1 - pl.ret) - n * RALLY_PRESSURE * (1 - pl.comp));
     shots.push({ by, move, made, miss: made ? null : move === "spike" ? (Math.random() < 0.5 ? "net" : "long") : ["net", "long", "long"][Math.floor(Math.random() * 3)] });
     if (!made) return { winner: 1 - by, shots };
-    inP = n === 0 ? (pl.servePress ?? MOVES.serve.p) + (move === "wall" ? 0.04 : 0) : MOVES[move].p; by = 1 - by;
+    // "bite": how much a player's shots hurt (Adam: steady, no killer shot)
+    inP = n === 0 ? pl.serve + (move === "wallserve" ? WALL_SERVE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
   }
   return { winner: by, shots };
 }
@@ -195,27 +211,34 @@ const over = m => (m.s[0] >= 11 || m.s[1] >= 11) && Math.abs(m.s[0] - m.s[1]) >=
 // ═════════════ the term: a challenge ladder ═════════════
 let L;   // league state
 function newTerm() {
-  L = { ladder: [0, 1, 2, 3, 4, 5], rec: PLAYERS.map(() => ({ w: 0, l: 0 })), h2h: PLAYERS.map(() => PLAYERS.map(() => 0)), matches: 0, alexLosses: 0, last: null, queued: null };
+  L = { ladder: [0, 1, 2, 3, 4, 5], rec: PLAYERS.map(() => ({ w: 0, l: 0 })), played: PLAYERS.map(() => 0), h2h: PLAYERS.map(() => PLAYERS.map(() => 0)), matches: 0, alexLosses: 0, last: null, block: null, queued: null };
 }
+// The rules of the term: you may only challenge the person exactly one place above you, and after a loss you can't
+// go straight back at the person who beat you. Who challenges how often follows how the term went: Allen played the
+// most, then Adam, then Max (who went at Alex semi-often), then Alex; Adrian and Cameron played sparingly.
+const KEEN = { Alex: 1.6, Max: 1.8, Adam: 2.3, Allen: 3.8, Adrian: 0.6, Cameron: 0.45 };
+const byName = n => PLAYERS.findIndex(p => p.name === n);
+function legal(a) { const r = L.ladder.indexOf(a), b = L.ladder[r - 1]; return r > 0 && !(L.block && L.block.a === a && L.block.b === b) ? b : -1; }
 function chooseChallenge() {
   if (L.queued) { const q = L.queued; L.queued = null; return q; }
-  const rank = i => L.ladder.indexOf(i);
-  // Allen's habit: beat the one above him, then go straight for the next one up
-  if (L.last && PLAYERS[L.last.winner].name === "Allen" && L.last.climbed && rank(L.last.winner) > 0 && Math.random() < 0.75) return [L.last.winner, L.ladder[rank(L.last.winner) - 1]];
-  const weights = [0, 1, 2, 2.5, 1.5, 1.5];   // by ladder position: middle of the table challenges most
-  let x = Math.random() * weights.reduce((a, b) => a + b), pos = 0;
-  while ((x -= weights[pos]) > 0) pos++;
-  pos = Math.max(1, pos);
-  const up = pos >= 2 && Math.random() < 0.25 ? 2 : 1;
-  return [L.ladder[pos], L.ladder[pos - up]];
+  // Allen's habit: win a challenge, go straight for the next one up (beat Adam → Max, beat Max → Alex)
+  if (L.last && L.last.climbed && PLAYERS[L.last.winner].name === "Allen" && legal(L.last.winner) >= 0 && Math.random() < 0.9) return [L.last.winner, legal(L.last.winner), false];
+  // Adam and Allen practise against each other a lot; practice doesn't move the ladder
+  if (Math.random() < 0.2) return Math.random() < 0.5 ? [byName("Adam"), byName("Allen"), true] : [byName("Allen"), byName("Adam"), true];
+  const pool = PLAYERS.map((p, i) => [i, legal(i) >= 0 ? KEEN[p.name] : 0]).filter(([, w]) => w > 0);
+  let x = Math.random() * pool.reduce((s, [, w]) => s + w, 0);
+  for (const [i, w] of pool) if ((x -= w) <= 0) return [i, legal(i), false];
+  return [pool[0][0], legal(pool[0][0]), false];
 }
-function settle(m) {   // ladder rule: a winning challenger takes the spot, everyone in between drops one
+function settle(m) {   // a winning challenger swaps places with the one above; practice changes nothing on the ladder
   const [ch, def] = m.p, win = m.s[0] > m.s[1] ? ch : def, lose = win === ch ? def : ch;
-  L.rec[win].w++; L.rec[lose].l++; L.h2h[win][lose]++; L.matches++;
-  const climbed = win === ch;
-  if (climbed) { L.ladder.splice(L.ladder.indexOf(ch), 1); L.ladder.splice(L.ladder.indexOf(def), 0, ch); }
+  L.rec[win].w++; L.rec[lose].l++; L.h2h[win][lose]++; L.matches++; L.played[win]++; L.played[lose]++;
   if (PLAYERS[lose].name === "Alex") L.alexLosses++;
-  L.last = { winner: win, climbed };
+  if (m.practice) return { win, lose, climbed: false, practice: true };
+  const climbed = win === ch;
+  if (climbed) { const r = L.ladder.indexOf(def); L.ladder[r] = ch; L.ladder[r + 1] = def; }
+  L.block = { a: lose, b: win };   // the loser can't challenge the winner in the very next match
+  L.last = { winner: win, loser: lose, climbed };
   return { win, lose, climbed };
 }
 
@@ -226,10 +249,11 @@ function log(s) { logEl.textContent += s + "\n"; if (logEl.textContent.length > 
 function ladderPieces() { const out = [["LADDER ", 0x888888]]; L.ladder.forEach((p, r) => out.push([(r + 1) + " ", 0x666666], [NAME(p) + "  ", COL(p)])); return out; }
 
 function startMatch() {
-  const [a, b] = chooseChallenge(), m = newMatch(a, b);
+  const [a, b, practice] = chooseChallenge(), m = newMatch(a, b); m.practice = practice;
   const ra = L.ladder.indexOf(a) + 1, rb = L.ladder.indexOf(b) + 1;
-  log(`\n── ${PLAYERS[a].name} (#${ra}) challenges ${PLAYERS[b].name} (#${rb}) · form ${m.cons.map(c => c.toFixed(3)).join(" / ")}`);
-  const pieces = [[NAME(a), COL(a)], [" #" + ra + " CHALLENGES ", 0x888888], [NAME(b), COL(b)], [" #" + rb, 0x888888]];
+  log(practice ? `\n── practice: ${PLAYERS[a].name} vs ${PLAYERS[b].name}` : `\n── ${PLAYERS[a].name} (#${ra}) challenges ${PLAYERS[b].name} (#${rb}) · form ${m.cons.map(c => c.toFixed(3)).join(" / ")}`);
+  const pieces = practice ? [["PRACTICE · ", 0x888888], [NAME(a), COL(a)], [" VS ", 0x888888], [NAME(b), COL(b)]]
+    : [[NAME(a), COL(a)], [" #" + ra + " CHALLENGES ", 0x888888], [NAME(b), COL(b)], [" #" + rb, 0x888888]];
   scene = { kind: "banner", pieces, dur: marqueePiecesMs(pieces), next: () => startPoint(m) };
 }
 function startPoint(m) {
@@ -241,12 +265,26 @@ function endPoint(m, r) {
   const last = r.shots[r.shots.length - 1], who = PLAYERS[m.p[last.by]].name;
   log(`${r.shots.map(s => PLAYERS[m.p[s.by]].name[0] + ":" + s.move).join(" ")}  → ${who} ${last.move === "serve" ? "faults the serve" : last.miss === "net" ? "into the net" : "long"} · ${m.s[0]}-${m.s[1]}`);
   if (over(m)) return endMatch(m);
-  scene = { kind: "score", m, dur: 900, next: () => startPoint(m) };
+  // the LED's play-by-play: notable points get a one-word call-out in the point winner's colour before the score
+  const call = callout(r), toScore = () => { scene = { kind: "score", m, dur: 900, next: () => startPoint(m) }; };
+  if (call) scene = { kind: "call", m, s: call, c: COL(m.p[r.winner]), dur: 1100, next: toScore }; else toScore();
+}
+function callout(r) {
+  const n = r.shots.length, last = r.shots[n - 1], prev = r.shots[n - 2];
+  if (last.move === "serve" || last.move === "wallserve") return "FAULT";
+  if (n === 2) return prev.move === "wallserve" ? "WALL ACE" : "ACE!";
+  if (n >= 12) return n + " HITS";
+  if (last.move === "spike") return last.miss === "net" ? "NETTED" : "OUT!";
+  if (prev && prev.move === "spike") return "SPIKE!";
+  if (prev && prev.move === "wall") return "WALL!";
+  if (prev && prev.move === "curve") return "CURVED";
+  if (prev && prev.move === "chop") return Math.random() < 0.5 ? "CHOP!" : null;
+  return null;
 }
 function endMatch(m) {
-  const res = settle(m), hi = Math.max(...m.s), lo = Math.min(...m.s);
-  log(`${PLAYERS[res.win].name} wins ${hi}-${lo}${res.climbed ? " and takes #" + (L.ladder.indexOf(res.win) + 1) : " and defends #" + (L.ladder.indexOf(res.win) + 1)}`);
-  const pieces = [[NAME(res.win), COL(res.win)], [" WINS " + hi + "-" + lo + " · ", 0xffffff], [res.climbed ? "NOW #" + (L.ladder.indexOf(res.win) + 1) : "DEFENDS #" + (L.ladder.indexOf(res.win) + 1), 0xffd000]];
+  const res = settle(m), hi = Math.max(...m.s), lo = Math.min(...m.s), rk = "#" + (L.ladder.indexOf(res.win) + 1);
+  log(`${PLAYERS[res.win].name} wins ${hi}-${lo}${res.practice ? " (practice)" : res.climbed ? " and takes " + rk : " and defends " + rk}`);
+  const pieces = [[NAME(res.win), COL(res.win)], [" WINS " + hi + "-" + lo + " · ", 0xffffff], [res.practice ? "PRACTICE" : res.climbed ? "NOW " + rk : "DEFENDS " + rk, 0xffd000]];
   const after = () => { const lp = ladderPieces(); scene = { kind: "banner", pieces: lp, dur: marqueePiecesMs(lp), next: startMatch }; };
   const alexLost = PLAYERS[res.lose].name === "Alex";
   if (alexLost) log("ALEX LOST. Ice bath.");
@@ -256,13 +294,16 @@ function endMatch(m) {
 
 // ── drawing each scene ──
 const TABLE_L = 9, TABLE_R = 22, NET = 15;
-const SHOT_MS = { serve: 800, normal: 650, chop: 820, curve: 720, wall: 820, spike: 330 };
+const SHOT_MS = { serve: 800, wallserve: 950, normal: 650, chop: 820, curve: 720, wall: 820, spike: 330 };
 const shotMs = s => SHOT_MS[s.move] * (s.made ? 1 : 1.1);
 function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side view, left player hits from x=8
   const fromL = s.by === 0, X = q => fromL ? 8 + q * 15 : 23 - q * 15;
   let x = X(p), y;
   if (s.move === "spike") { y = 2 + p * 3 / 0.6; if (p > 0.6) y = 5 - (p - 0.6) / 0.4 * 2; }
   else if (s.move === "wall") { y = p < 0.4 ? 3 - p / 0.4 * 3 : p < 0.75 ? (p - 0.4) / 0.35 * 5 : 5 - Math.sin(Math.PI * (p - 0.75) / 0.5) * 2; }
+  else if (s.move === "wallserve") {   // bounces on the server's side, up off the wall, down onto the other side
+    y = p < 0.22 ? 3 + p / 0.22 * 2 : p < 0.48 ? 5 - (p - 0.22) / 0.26 * 5 : p < 0.78 ? (p - 0.48) / 0.3 * 5 : 5 - Math.sin(Math.PI * (p - 0.78) / 0.44) * 2;
+  }
   else if (s.move === "serve") {   // bounces on the server's side, then the other side
     const b1 = 0.3; y = p < b1 ? 3 + p / b1 * 2 : p < 0.75 ? 5 - Math.sin(Math.PI * (p - b1) / (0.75 - b1)) * 3.5 : 5 - Math.sin(Math.PI * (p - 0.75) / 0.5) * 2;
   } else {
@@ -277,7 +318,7 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
   return [x, y];
 }
 function drawTable(m, t) {
-  for (let x = TABLE_L; x <= TABLE_R; x++) pixel(x, 6, 0x0a3a90);
+  for (let x = TABLE_L; x <= TABLE_R; x++) { pixel(x, 6, 0x0a3a90); pixel(x, 0, 0x242424); }   // table, and the wall along the top
   pixel(TABLE_L, 6, 0xffffff); pixel(TABLE_R, 6, 0xffffff); pixel(NET, 4, PAL.w); pixel(NET, 5, PAL.w); pixel(NET + 1, 4, PAL.w); pixel(NET + 1, 5, PAL.w);
   pixel(11, 7, PAL.k); pixel(20, 7, PAL.k);
   head(m.p[0], 0, 0, t); head(m.p[1], 24, 0, t, { flipX: true });
@@ -287,15 +328,24 @@ function drawRally(sc, k, t) {
   drawTable(m, t);
   let acc = 0, cur = null, p = 1;
   for (const s of r.shots) { const d = shotMs(s); if (k < acc + d) { cur = s; p = (k - acc) / d; break; } acc += d; }
-  const swing = side => cur && cur.by === side && p < 0.18;
-  // red paddles; Adam is a lefty who only plays backhand, so his paddle sits on the other side of the body, higher
-  const padY = i => PLAYERS[m.p[i]].lefty ? 3 : 4;
-  pixel(8, padY(0) - (swing(0) ? 1 : 0), PAL.R); pixel(23, padY(1) - (swing(1) ? 1 : 0), PAL.R);
+  // red paddles. Forehand players swing low → high in front of them. Adam (lefty, backhand only) holds the paddle
+  // tucked across his body and flicks it out and up through the ball, so his swing travels sideways, with a short trail.
+  const hitP = side => cur && cur.by === side && p < 0.2 ? p / 0.2 : -1;
+  const paddle = side => {
+    const mir = x => side === 0 ? x : 31 - x, q = hitP(side), back = PLAYERS[m.p[side]].lefty;
+    const path = back ? [[7, 5], [8, 4], [9, 3]] : [[8, 5], [8, 4], [8, 3]];
+    if (q < 0) return pixel(mir(path[0][0]), path[0][1], PAL.R);
+    const f = Math.min(2, Math.floor(q * 3)), [x, y] = path[f];
+    if (f > 0) pixel(mir(path[f - 1][0]), path[f - 1][1], 0x601010);
+    pixel(mir(x), y, PAL.R);
+  };
+  paddle(0); paddle(1);
   if (!cur) return;
   const [x, y] = ballAt(cur, p);
   if (cur.move === "spike") { const [x2, y2] = ballAt(cur, Math.max(0, p - 0.12)); pixel(x2, y2, 0x803010); }
-  if (cur.move === "wall" && p > 0.35 && p < 0.5) pixel(x, 0, 0xffffff);   // the wall
-  pixel(x, y, cur.move === "spike" ? 0xff5020 : 0xffa040);
+  if ((cur.move === "wall" && p > 0.33 && p < 0.52) || (cur.move === "wallserve" && p > 0.42 && p < 0.56)) { pixel(x - 1, 0, 0xffffff); pixel(x, 0, 0xffffff); pixel(x + 1, 0, 0xffffff); }   // ball hits the wall
+  // ball colour says the shot: spike red-orange, chop icy blue (backspin), curve violet, the rest ping-pong orange
+  pixel(x, y, { spike: 0xff5020, chop: 0x80d0ff, curve: 0xc080ff }[cur.move] ?? 0xffa040);
 }
 function drawScore(m, t) {
   drawTable(m, t);
@@ -327,6 +377,7 @@ function draw(t) {
   if (scene.kind === "banner") marquee(scene.pieces, k);
   else if (scene.kind === "rally") drawRally(scene, k, t);
   else if (scene.kind === "score") drawScore(scene.m, t);
+  else if (scene.kind === "call") text(centre(scene.s), 6, scene.s, scene.c);
   else if (scene.kind === "result") { if (k < 1200) { drawScore(scene.m, t); } else marquee(scene.pieces, k - 1200); }
   else if (scene.kind === "icebath") drawIceBath(k, t);
 }
@@ -351,17 +402,17 @@ function render() {
 const sw = c => `<span class="dot" style="background:#${c.toString(16).padStart(6, "0")}"></span>`;
 function renderTables() {
   const live = scene && scene.m ? scene.m.p : [];
-  document.getElementById("ladder").innerHTML = "<tr><th>#</th><th>Player</th><th>W-L</th><th>Win %</th></tr>" + L.ladder.map((p, r) => {
+  document.getElementById("ladder").innerHTML = "<tr><th>#</th><th>Player</th><th>W-L</th><th>Win %</th><th>Played</th></tr>" + L.ladder.map((p, r) => {
     const { w, l } = L.rec[p];
-    return `<tr class="${live.includes(p) ? "live" : ""}"><td>${r + 1}</td><td>${sw(PLAYERS[p].colour)}${PLAYERS[p].name}</td><td>${w}-${l}</td><td>${w + l ? Math.round(100 * w / (w + l)) + "%" : "–"}</td></tr>`;
+    return `<tr class="${live.includes(p) ? "live" : ""}"><td>${r + 1}</td><td>${sw(PLAYERS[p].colour)}${PLAYERS[p].name}</td><td>${w}-${l}</td><td>${w + l ? Math.round(100 * w / (w + l)) + "%" : "–"}</td><td>${L.played[p]}</td></tr>`;
   }).join("");
-  document.getElementById("term").textContent = `${L.matches} matches this term · Alex has lost ${L.alexLosses} (${L.alexLosses} ice bath${L.alexLosses === 1 ? "" : "s"})`;
+  document.getElementById("term").textContent = `${L.matches} matches this term (practice included) · Alex has lost ${L.alexLosses} (${L.alexLosses} ice bath${L.alexLosses === 1 ? "" : "s"})` + (L.block ? ` · ${PLAYERS[L.block.a].name} can't challenge ${PLAYERS[L.block.b].name} next` : "");
   document.getElementById("h2h").innerHTML = "<tr><th></th>" + PLAYERS.map(p => `<th>${p.name.slice(0, 3)}</th>`).join("") + "</tr>" +
     PLAYERS.map((p, i) => `<tr><th>${p.name}</th>${PLAYERS.map((_, j) => `<td>${i === j ? "·" : L.h2h[i][j] + L.h2h[j][i] ? L.h2h[i][j] + "-" + L.h2h[j][i] : ""}</td>`).join("")}</tr>`).join("");
 }
 function renderPlayers() {
   const label = { normal: "flat", chop: "chop", curve: "curve", wall: "off the wall", spike: "spike" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", wall: "#ffffff", spike: "#ff5020" };
-  document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
+  document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · composure ${Math.round(p.comp * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
     <div>${p.traits}</div><div style="margin-top:6px">${Object.entries(p.mv).map(([k, v]) => `<div class="muted">${label[k]} ${Math.round(v * 100)}%</div><div class="bar"><i style="width:${v * 100}%;background:${mc[k]}"></i></div>`).join("")}</div></div>`).join("");
 }
 function fillSelects() {
@@ -385,11 +436,14 @@ function playOut(m) {   // finish a match instantly, quietly
 document.getElementById("speed").onchange = e => speed = +e.target.value;
 document.getElementById("finish").onclick = () => { if (scene && scene.m && !over(scene.m)) { const m = playOut(scene.m); sceneT = 0; endMatch(m); } };
 document.getElementById("sim20").onclick = () => {
-  for (let i = 0; i < 20; i++) { const [a, b] = chooseChallenge(), m = playOut(newMatch(a, b)), res = settle(m); log(`[sim] ${PLAYERS[res.win].name} beat ${PLAYERS[res.lose].name} ${Math.max(...m.s)}-${Math.min(...m.s)}${PLAYERS[res.lose].name === "Alex" ? "  ← ICE BATH" : ""}`); }
+  for (let i = 0; i < 20; i++) { const [a, b, practice] = chooseChallenge(), mm = newMatch(a, b); mm.practice = practice; const m = playOut(mm), res = settle(m); log(`[sim] ${PLAYERS[res.win].name} beat ${PLAYERS[res.lose].name} ${Math.max(...m.s)}-${Math.min(...m.s)}${practice ? " (practice)" : ""}${PLAYERS[res.lose].name === "Alex" ? "  ← ICE BATH" : ""}`); }
   renderTables();
 };
 document.getElementById("reset").onclick = () => { newTerm(); scene = null; sceneT = 0; logEl.textContent = ""; renderTables(); };
-document.getElementById("queue").onclick = () => { const a = +document.getElementById("nextA").value, b = +document.getElementById("nextB").value; if (a !== b) { L.queued = [a, b]; log(`(queued: ${PLAYERS[a].name} vs ${PLAYERS[b].name})`); } };
+document.getElementById("queue").onclick = () => {   // a legal challenge (one place up, not blocked) counts for the ladder; anything else is practice
+  const a = +document.getElementById("nextA").value, b = +document.getElementById("nextB").value; if (a === b) return;
+  const ladder = legal(a) === b; L.queued = [a, b, !ladder]; log(`(queued: ${PLAYERS[a].name} vs ${PLAYERS[b].name}${ladder ? "" : " as practice: you can only challenge one place up"})`);
+};
 logEl = document.getElementById("log");
 newTerm(); fillSelects(); renderPlayers(); renderTables(); requestAnimationFrame(frame);
 </script>
