@@ -156,28 +156,28 @@ function spr(x, y, rows, o = {}) {
 // Alex ~90% vs Max (Max beat him twice), ~98%+ vs everyone else; Max ~70% vs Adam and ~90% vs Allen;
 // Adam ~60% vs Allen; Adrian a bit below Adam/Allen; Cameron last. "form" = per-match swing (Allen: huge).
 const PLAYERS = [
-  { name: "Alex", colour: 0xffffff, cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006,
+  { name: "Alex", colour: 0xffffff, grip: "shakehand", cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006,
     mv: { normal: .27, chop: .20, curve: .16, snake: .22, wall: .10, smash: .05 },
     traits: "Trickster: chops, curves and his patented SNAKE shot, and by far the best serve. Lost to Max twice all term.",
     head: ["...hh...", "..hHHh..", ".HHSSHH.", "sSESSESs", ".SSSsSS.", ".SSWWSS.", "..SSSS..", ".TTTTTT."] },  // hair spiked up to a point in the middle, white tee
-  { name: "Max", colour: 0xff9040, cons: 0.952, ret: 0.90, comp: 0.45, form: 0.008,
+  { name: "Max", colour: 0xff9040, grip: "shakehand", cons: 0.952, ret: 0.90, comp: 0.45, form: 0.008,
     mv: { normal: .60, chop: .15, curve: .05, wall: .10, smash: .10 },
-    traits: "Gets everything back. Number 2 most of the term; owns Allen.",
+    traits: "Gets everything back, and his wall serve (fast off the wall) is a real weapon. Number 2 most of the term; owns Allen.",
     head: ["..HHHH..", ".HHHHHH.", "HSSSSSSH", "SSESSESS", "HSSSsSSH", "HSHHHHSH", ".HSmmSH.", ".VHHHHV."] },   // beard, black tee
-  { name: "Adam", colour: 0x5a8cff, cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, choke: { lead: 2, from: 8, amt: 0.012 },
+  { name: "Adam", colour: 0x5a8cff, grip: "left-handed · backhand only", cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, choke: { lead: 2, from: 8, amt: 0.012 },
     mv: { chop: .78, curve: .12, wall: .10 },
-    traits: "Left-handed, backhand only, extremely defensive: chops nearly everything with a bit of curve (spin off the backhand), never smashes, no killer shot, so long rallies. Good serve (tied with Max). Consistent, but has bottled a lead (even against Alex).",
+    traits: "Left-handed, backhand only, extremely defensive: chops nearly everything with a bit of curve (spin off the backhand), never smashes, no killer shot, so long rallies. Good serve, and now and then a fast one that just rolls past for an ace. Consistent, but has bottled a lead (even against Alex).",
     headThen: [".hHhHhH.", "HhHHhHhH", "HHSSSSHH", "hSESSESh", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"],   // the curly years
     head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut now, blue hoodie
-  { name: "Allen", colour: 0xffd000, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
+  { name: "Allen", colour: 0xffd000, grip: "penhold (Chinese grip)", pen: true, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
     mv: { normal: .45, wall: .10, smash: .45 },
     traits: "Smashes everything (never chops) and misses a lot of them. Very high highs, very low lows. Flies out to early leads, then throws them.",
     head: ["..JJJJ..", "JJJJSJJJ", "JJSSSSJJ", "SUEUUEUS", ".SSSsSS.", ".SWWWWS.", "..SSSS..", "SSWWWWSS"] },  // gold glasses, tank top
-  { name: "Adrian", colour: 0xc8a050, cons: 0.927, ret: 0.50, comp: 0.22, form: 0.012,
+  { name: "Adrian", colour: 0xc8a050, grip: "shakehand", cons: 0.927, ret: 0.50, comp: 0.22, form: 0.012,
     mv: { normal: .80, chop: .10, wall: .10 },
     traits: "Bog standard. A bit below Adam and Allen, can still take games off them.",
     head: ["..HHHH..", ".HHHHHH.", ".HSSSSH.", ".SESSES.", ".SSSsSS.", ".SWWWWS.", "..SSSS..", ".wwwYww."] },  // heather-grey Abercrombie-type tee, chain
-  { name: "Cameron", colour: 0x9aa0a8, cons: 0.900, ret: 0.40, comp: 0.10, form: 0.012,
+  { name: "Cameron", colour: 0x9aa0a8, grip: "shakehand", cons: 0.900, ret: 0.40, comp: 0.10, form: 0.012,
     mv: { normal: .85, wall: .15 },
     traits: "Bog standard, all black, last on the ladder. Has a puncher's chance.",
     head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
@@ -186,13 +186,14 @@ const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: 
 const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
 // Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
 // Alex had by far the best serve, Max and Adam next; wall serves were huge for everyone.
-const SERVES = { Alex: [0.30, 0.55], Max: [0.20, 0.45], Adam: [0.20, 0.45], Allen: [0.10, 0.35], Adrian: [0.08, 0.30], Cameron: [0.06, 0.30] };
-const WALL_SERVE = 0.12;        // extra pressure a wall serve adds
-// Fast serves: the gamble behind the faults. Mostly Allen tried to blitz them, and faulted plenty doing it.
-const FAST_SERVE = { Alex: 0.08, Max: 0.08, Adam: 0.06, Allen: 0.22, Adrian: 0.06, Cameron: 0.06 };
+const SERVES = { Alex: [0.30, 0.55], Max: [0.20, 0.55], Adam: [0.20, 0.45], Allen: [0.10, 0.35], Adrian: [0.08, 0.30], Cameron: [0.06, 0.30] };
+// How much a wall serve hurts: Max's was a real weapon off the wall (and fast off it), Adam could sting too.
+const WALL_SERVE_BITE = { Alex: 0.14, Max: 0.18, Adam: 0.14, Allen: 0.10, Adrian: 0.08, Cameron: 0.08 };
+// Fast serves: the gamble behind the faults. Mostly Allen tried to blitz them and faulted plenty; Adam occasionally
+// blasted one that just rolled past for an ace.
+const FAST_SERVE = { Alex: 0.08, Max: 0.08, Adam: 0.10, Allen: 0.22, Adrian: 0.06, Cameron: 0.06 };
 const FAST_SERVE_BITE = 0.10;   // extra pressure when a fast serve lands
-PLAYERS.forEach(p => [p.serve, p.wallServe] = SERVES[p.name]);
-PLAYERS.forEach(p => p.fastServe = FAST_SERVE[p.name]);
+PLAYERS.forEach(p => { [p.serve, p.wallServe] = SERVES[p.name]; p.wallBite = WALL_SERVE_BITE[p.name]; p.fastServe = FAST_SERVE[p.name]; });
 let curlyAdam = true;   // back then Adam had curly hair; the toggle swaps his head
 const head = (i, x, y, t, o = {}) => spr(x, y, curlyAdam && PLAYERS[i].headThen ? PLAYERS[i].headThen : PLAYERS[i].head, { ...o, map: { ...(o.map || {}), ...((t + i * 977) % 4300 < 130 ? { E: "s" } : {}) } });
 
@@ -227,7 +228,7 @@ function rally(m, server) {
     shots.push({ by, move, made, miss, clip });
     if (!made) return { winner: 1 - by, shots };
     // "bite": how much a player's shots hurt (Adam: steady, no killer shot)
-    inP = n === 0 ? pl.serve + (move === "wallserve" ? WALL_SERVE : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
+    inP = n === 0 ? pl.serve + (move === "wallserve" ? pl.wallBite : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
   }
   return { winner: by, shots };
 }
@@ -359,6 +360,7 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
   return [x, y];
 }
 function drawTable(m, t) {
+  clear();
   for (let x = TABLE_L; x <= TABLE_R; x++) { pixel(x, 6, 0x0a3a90); pixel(x, 0, 0xd25a00); }   // table, and the orange wall along the top
   pixel(TABLE_L, 6, 0xffffff); pixel(TABLE_R, 6, 0xffffff); pixel(NET, 4, PAL.w); pixel(NET, 5, PAL.w); pixel(NET + 1, 4, PAL.w); pixel(NET + 1, 5, PAL.w);
   pixel(11, 7, PAL.k); pixel(20, 7, PAL.k);
@@ -369,17 +371,24 @@ function drawRally(sc, k, t) {
   drawTable(m, t);
   let acc = 0, cur = null, p = 1;
   for (const s of r.shots) { const d = shotMs(s); if (k < acc + d) { cur = s; p = (k - acc) / d; break; } acc += d; }
-  // red paddles. Forehand players swing low → high in front of them. Adam (lefty, backhand only) holds the paddle
-  // tucked across his body and flicks it out and up through the ball, so his swing travels sideways, with a short trail.
+  // Paddles show how each person holds it: a red blade with a wooden handle.
+  //  · shakehand (Alex, Max, Adrian, Cameron): held at the hip, swings straight up at column 8.
+  //  · Adam: lefty, backhand only — the paddle starts tucked across his body and sweeps diagonally out through the ball.
+  //  · Allen: penhold (Chinese grip) — blade held upright like a pen pinched by a bare hand, up near his chest, short forward flick.
+  //  · a smash swings the blade up over the head for anyone.
   const hitP = side => cur && cur.by === side && p < 0.2 ? p / 0.2 : -1;
   const paddle = side => {
-    const mir = x => side === 0 ? x : 31 - x, q = hitP(side), back = PLAYERS[m.p[side]].lefty;
-    const sm = cur && cur.by === side && cur.move === "smash";   // smash: the paddle swings up over their head
-    const path = sm ? [[8, 1], [8, 0], [8, 0]] : back ? [[7, 5], [8, 4], [9, 3]] : [[8, 5], [8, 4], [8, 3]];
-    if (q < 0) return pixel(mir(path[0][0]), path[0][1], PAL.R);
-    const f = Math.min(2, Math.floor(q * 3)), [x, y] = path[f];
-    if (f > 0) pixel(mir(path[f - 1][0]), path[f - 1][1], 0x601010);
-    pixel(mir(x), y, PAL.R);
+    const mir = x => side === 0 ? x : 31 - x, q = hitP(side), P = PLAYERS[m.p[side]];
+    const sm = cur && cur.by === side && cur.move === "smash";
+    const path = sm ? [[8, 1], [8, 0], [8, 0]] : P.pen ? [[8, 3], [9, 3], [10, 2]] : P.lefty ? [[7, 5], [8, 4], [9, 3], [10, 2]] : [[8, 5], [8, 4], [8, 3]];
+    const f = q < 0 ? 0 : Math.min(path.length - 1, Math.floor(q * path.length));
+    const [x, y] = path[f];
+    if (f > 0) {
+      pixel(mir(path[f - 1][0]), path[f - 1][1], 0x601010);                                    // swing trail
+      if (path.length > 3 && f > 1) pixel(mir(path[f - 2][0]), path[f - 2][1], 0x300808);
+    }
+    if (P.pen) { pixel(mir(x), y, PAL.R); pixel(mir(x), y - 1, PAL.R); pixel(mir(x), y + 1, 0xe89a6a); }   // upright penhold blade + hand
+    else { pixel(mir(x), y, PAL.R); pixel(mir(x), y + 1, 0x8a4a10); }                                      // blade + wooden handle
   };
   paddle(0); paddle(1);
   if (!cur) return;
@@ -497,7 +506,7 @@ function renderTables() {
 }
 function renderPlayers() {
   const label = { normal: "flat", chop: "chop", curve: "curve", snake: "snake", wall: "off the wall", smash: "smash" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", snake: "#50ff70", wall: "#d25a00", smash: "#ff5020" };
-  document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · composure ${Math.round(p.comp * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
+  document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· ${p.grip} · consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · composure ${Math.round(p.comp * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
     <div>${p.traits}</div><div style="margin-top:6px">${Object.entries(p.mv).map(([k, v]) => `<div class="muted">${label[k]} ${Math.round(v * 100)}%</div><div class="bar"><i style="width:${v * 100}%;background:${mc[k]}"></i></div>`).join("")}</div></div>`).join("");
 }
 function fillSelects() {
@@ -508,8 +517,9 @@ function fillSelects() {
 // ═════════════ move showcase: every shot on a loop ═════════════
 // Each tile replays one shot forever with the same drawRally() the game uses, so what you see is exactly what happens in play.
 const DEMOS = [
-  ["Flat shot", "normal", { m: [0, 3], by: 0 }],
-  ["Adam's backhand chop", "chop", { m: [2, 1], by: 0 }],
+  ["Flat shot (Alex, shakehand)", "normal", { m: [0, 3], by: 0 }],
+  ["Allen's penhold drive", "normal", { m: [3, 1], by: 0 }],
+  ["Adam's lefty backhand chop", "chop", { m: [2, 1], by: 0 }],
   ["Chop (backspin)", "chop", { m: [0, 3], by: 1 }],
   ["Curve / spin (Alex)", "curve", { m: [0, 3], by: 0 }],
   ["Alex's patented snake", "snake", { m: [0, 3], by: 0 }],
