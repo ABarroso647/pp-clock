@@ -151,21 +151,21 @@ function spr(x, y, rows, o = {}) {
 // Adam ~60% vs Allen; Adrian a bit below Adam/Allen; Cameron last. "form" = per-match swing (Allen: huge).
 const PLAYERS = [
   { name: "Alex", colour: 0xffffff, cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006,
-    mv: { normal: .35, chop: .25, curve: .25, wall: .10, spike: .05 },
+    mv: { normal: .35, chop: .25, curve: .25, wall: .10, smash: .05 },
     traits: "Trickster: chops and curves everything, and by far the best serve. Lost to Max twice all term.",
     head: ["...hh...", "..hHHh..", ".HHSSHH.", "sSESSESs", ".SSSsSS.", ".SSWWSS.", "..SSSS..", ".TTTTTT."] },  // hair spiked up to a point in the middle, white tee
   { name: "Max", colour: 0xff9040, cons: 0.952, ret: 0.90, comp: 0.45, form: 0.008,
-    mv: { normal: .60, chop: .15, curve: .05, wall: .10, spike: .10 },
+    mv: { normal: .60, chop: .15, curve: .05, wall: .10, smash: .10 },
     traits: "Gets everything back. Number 2 most of the term; owns Allen.",
     head: ["..HHHH..", ".HHHHHH.", "HSSSSSSH", "SSESSESS", "HSSSsSSH", "HSHHHHSH", ".HSmmSH.", ".VHHHHV."] },   // beard, black tee
   { name: "Adam", colour: 0x5a8cff, cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, choke: { lead: 2, from: 8, amt: 0.012 },
     mv: { chop: .78, curve: .12, wall: .10 },
-    traits: "Left-handed, backhand only, extremely defensive: chops nearly everything with a bit of curve (spin off the backhand), never spikes, no killer shot, so long rallies. Good serve (tied with Max). Consistent, but has bottled a lead (even against Alex).",
+    traits: "Left-handed, backhand only, extremely defensive: chops nearly everything with a bit of curve (spin off the backhand), never smashes, no killer shot, so long rallies. Good serve (tied with Max). Consistent, but has bottled a lead (even against Alex).",
     headThen: [".hHhHhH.", "HhHHhHhH", "HHSSSSHH", "hSESSESh", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"],   // the curly years
     head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut now, blue hoodie
-  { name: "Allen", colour: 0xffd000, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, spikeErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
-    mv: { normal: .45, wall: .10, spike: .45 },
-    traits: "Spikes everything (never chops) and misses a lot of them. Very high highs, very low lows. Flies out to early leads, then throws them.",
+  { name: "Allen", colour: 0xffd000, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
+    mv: { normal: .45, wall: .10, smash: .45 },
+    traits: "Smashes everything (never chops) and misses a lot of them. Very high highs, very low lows. Flies out to early leads, then throws them.",
     head: ["..JJJJ..", "JJJJSJJJ", "JJSSSSJJ", "SUEUUEUS", ".SSSsSS.", ".SWWWWS.", "..SSSS..", "SSWWWWSS"] },  // gold glasses, tank top
   { name: "Adrian", colour: 0xc8a050, cons: 0.927, ret: 0.50, comp: 0.22, form: 0.012,
     mv: { normal: .80, chop: .10, wall: .10 },
@@ -176,7 +176,7 @@ const PLAYERS = [
     traits: "Bog standard, all black, last on the ladder. Has a puncher's chance.",
     head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
 ];
-const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, spike: { p: 0.26, e: 0.12 } };
+const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 } };
 const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
 // Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
 // Alex had by far the best serve, Max and Adam next; wall serves were huge for everyone.
@@ -202,10 +202,10 @@ function rally(m, server) {
   const shots = [], cons = [pointCons(m, 0), pointCons(m, 1)]; let by = server, inP = 0;
   for (let n = 0; n < 60; n++) {
     const pl = PLAYERS[m.p[by]], move = n === 0 ? (Math.random() < pl.wallServe ? "wallserve" : "serve") : pickMove(pl.mv);
-    const err = move === "spike" && pl.spikeErr != null ? pl.spikeErr : MOVES[move].e;
+    const err = move === "smash" && pl.smashErr != null ? pl.smashErr : MOVES[move].e;
     // serves almost always go in; every extra shot adds pressure (less for composed players) so rallies stay ping-pong length
     const made = Math.random() < (n === 0 ? Math.min(0.99, cons[by] + 0.04) - err : cons[by] - err - inP * (1 - pl.ret) - n * RALLY_PRESSURE * (1 - pl.comp));
-    shots.push({ by, move, made, miss: made ? null : move === "spike" ? (Math.random() < 0.5 ? "net" : "long") : ["net", "long", "long"][Math.floor(Math.random() * 3)] });
+    shots.push({ by, move, made, miss: made ? null : move === "smash" ? (Math.random() < 0.5 ? "net" : "long") : ["net", "long", "long"][Math.floor(Math.random() * 3)] });
     if (!made) return { winner: 1 - by, shots };
     // "bite": how much a player's shots hurt (Adam: steady, no killer shot)
     inP = n === 0 ? pl.serve + (move === "wallserve" ? WALL_SERVE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
@@ -284,8 +284,8 @@ function callout(r) {
   if (last.move === "serve" || last.move === "wallserve") return "FAULT";
   if (n === 2) return prev.move === "wallserve" ? "WALL ACE" : "ACE!";
   if (n >= 12) return n + " HITS";
-  if (last.move === "spike") return last.miss === "net" ? "NETTED" : "OUT!";
-  if (prev && prev.move === "spike") return "SPIKE!";
+  if (last.move === "smash") return last.miss === "net" ? "NETTED" : "OUT!";
+  if (prev && prev.move === "smash") return "SMASH!";
   if (prev && prev.move === "wall") return "WALL!";
   if (prev && prev.move === "curve") return "CURVED";
   if (prev && prev.move === "chop") return Math.random() < 0.5 ? "CHOP!" : null;
@@ -304,12 +304,12 @@ function endMatch(m) {
 
 // ── drawing each scene ──
 const TABLE_L = 9, TABLE_R = 22, NET = 15;
-const SHOT_MS = { serve: 800, wallserve: 950, normal: 650, chop: 820, curve: 720, wall: 820, spike: 330 };
+const SHOT_MS = { serve: 800, wallserve: 950, normal: 650, chop: 820, curve: 720, wall: 820, smash: 330 };
 const shotMs = s => SHOT_MS[s.move] * (s.made ? 1 : 1.1);
 function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side view, left player hits from x=8
   const fromL = s.by === 0, X = q => fromL ? 8 + q * 15 : 23 - q * 15;
   let x = X(p), y;
-  if (s.move === "spike") { y = 2 + p * 3 / 0.6; if (p > 0.6) y = 5 - (p - 0.6) / 0.4 * 2; }
+  if (s.move === "smash") { y = p < 0.55 ? 1 + p / 0.55 * 4 : 5 - Math.sin(Math.PI * (p - 0.55) / 0.45) * 1.8; }   // hit high, dives steeply onto the table, kicks up
   else if (s.move === "wall") { y = p < 0.4 ? 3 - p / 0.4 * 3 : p < 0.75 ? (p - 0.4) / 0.35 * 5 : 5 - Math.sin(Math.PI * (p - 0.75) / 0.5) * 2; }
   else if (s.move === "wallserve") {   // bounces on the server's side, up off the wall, down onto the other side
     y = p < 0.22 ? 3 + p / 0.22 * 2 : p < 0.48 ? 5 - (p - 0.22) / 0.26 * 5 : p < 0.78 ? (p - 0.48) / 0.3 * 5 : 5 - Math.sin(Math.PI * (p - 0.78) / 0.44) * 2;
@@ -353,10 +353,13 @@ function drawRally(sc, k, t) {
   paddle(0); paddle(1);
   if (!cur) return;
   const [x, y] = ballAt(cur, p);
-  if (cur.move === "spike") { const [x2, y2] = ballAt(cur, Math.max(0, p - 0.12)); pixel(x2, y2, 0x803010); }
+  if (cur.move === "smash") {   // two-step fiery trail behind the ball
+    const [x1, y1] = ballAt(cur, Math.max(0, p - 0.12)), [x2, y2] = ballAt(cur, Math.max(0, p - 0.24));
+    pixel(x2, y2, 0x502008); pixel(x1, y1, 0x9a3a10);
+  }
   if ((cur.move === "wall" && p > 0.33 && p < 0.52) || (cur.move === "wallserve" && p > 0.42 && p < 0.56)) { pixel(x - 1, 0, 0xffffff); pixel(x, 0, 0xffffff); pixel(x + 1, 0, 0xffffff); }   // ball hits the wall
-  // ball colour says the shot: spike red-orange, chop icy blue (backspin), curve violet, the rest ping-pong orange
-  pixel(x, y, { spike: 0xff5020, chop: 0x80d0ff, curve: 0xc080ff }[cur.move] ?? 0xffa040);
+  // ball colour says the shot: smash red-orange, chop icy blue (backspin), curve violet, the rest ping-pong orange
+  pixel(x, y, { smash: 0xff5020, chop: 0x80d0ff, curve: 0xc080ff }[cur.move] ?? 0xffa040);
 }
 function drawScore(m, t) {
   drawTable(m, t);
@@ -381,7 +384,7 @@ const BIG7 = {
   A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
   T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
   H: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-  "!": ["###", ".#.", ".#.", ".#.", ".#.", "...", ".#."],
+  "!": ["##", "##", "##", "##", "##", "..", "##"],   // bold block stem + dot, reads as ! (not an i)
 };
 function big7(s, c) {
   const w = [...s].reduce((a, ch) => a + BIG7[ch][0].length + 1, -1); let x = (32 - w) >> 1;
@@ -461,7 +464,7 @@ function renderTables() {
     PLAYERS.map((p, i) => `<tr><th>${p.name}</th>${PLAYERS.map((_, j) => `<td>${i === j ? "·" : L.h2h[i][j] + L.h2h[j][i] ? L.h2h[i][j] + "-" + L.h2h[j][i] : ""}</td>`).join("")}</tr>`).join("");
 }
 function renderPlayers() {
-  const label = { normal: "flat", chop: "chop", curve: "curve", wall: "off the wall", spike: "spike" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", wall: "#ffffff", spike: "#ff5020" };
+  const label = { normal: "flat", chop: "chop", curve: "curve", wall: "off the wall", smash: "smash" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", wall: "#ffffff", smash: "#ff5020" };
   document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · composure ${Math.round(p.comp * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
     <div>${p.traits}</div><div style="margin-top:6px">${Object.entries(p.mv).map(([k, v]) => `<div class="muted">${label[k]} ${Math.round(v * 100)}%</div><div class="bar"><i style="width:${v * 100}%;background:${mc[k]}"></i></div>`).join("")}</div></div>`).join("");
 }
