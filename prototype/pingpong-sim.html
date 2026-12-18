@@ -571,7 +571,7 @@ function drawIceBath(k, t) {
 const mixc = (a, b, k) => rgb(rr(((a >> 16) & 255) * (1 - k) + ((b >> 16) & 255) * k), rr(((a >> 8) & 255) * (1 - k) + ((b >> 8) & 255) * k), rr((a & 255) * (1 - k) + (b & 255) * k));
 const tick = (t, ms) => Math.floor(t / ms) % 2 === 1;
 function drawLineup(t) {   // everyone side by side, panning when they don't fit
-  const gap = 1, w = PLAYERS.length * 8 + (PLAYERS.length - 1) * gap, x0 = w <= 32 ? (32 - w) >> 1 : -Math.round((Math.sin(t / 1600) * 0.5 + 0.5) * (w - 32));
+  const gap = 1, w = PLAYERS.length * 8 + (PLAYERS.length - 1) * gap, x0 = w <= 32 ? (32 - w) >> 1 : -rr((Math.sin(t / 1600) * 0.5 + 0.5) * (w - 32));
   PLAYERS.forEach((_, i) => head(i, x0 + i * (8 + gap), 0, t));
 }
 function draw(t) {

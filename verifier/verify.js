@@ -325,6 +325,9 @@ for (const byFirst of [0, 1]) {
     const [k, t, loser] = iceCases[i];
     addScene(`ice_${i}`, "icebath", {}, k, t, loser);
   }
+  for (const t of [0, 400, 800, 1200, 1600, 2400, 3200, 5000, 10000]) {
+    addScene(`lineup_${t}`, "lineup", {}, 0, t);
+  }
 }
 
 const engineCfg = [
@@ -350,6 +353,7 @@ if (berryRun.status !== 0) {
 const berryRender = new Map();
 const berryFrames = new Map();
 const berryState = new Map();
+let berryButtons = "";
 for (const line of berryRun.stdout.split("\n")) {
   const p = line.trim().split(/\s+/);
   if (p[0] === "R") {
@@ -360,6 +364,8 @@ for (const line of berryRun.stdout.split("\n")) {
     berryFrames.get(tag).push({ idx: +p[2], h1: +p[3], h2: +p[4], kind: p[5], hex: p[6] });
   } else if (p[0] === "L") {
     berryState.set(p[1], p[2]);
+  } else if (p[0] === "B") {
+    berryButtons = line.trim();
   }
 }
 if (berryRender.size !== render.length) fail(`Berry produced ${berryRender.size} render cases, expected ${render.length}`);
@@ -436,6 +442,13 @@ for (const cfg of engineCfg) {
   ctx.__cfg = iceCfg;
   const jsRes = vm.runInContext("__runIce(__cfg)", ctx);
   compareFrames("ice", iceCfg, jsRes);
+}
+
+if (berryButtons === "B banner true banner true true true lineup true - banner") {
+  console.log("ok  button overlays: left=banner, right=lineup, select=dismiss, match paused under overlay");
+} else {
+  failures++;
+  console.error("MISMATCH buttons: " + berryButtons);
 }
 
 console.log(`ok  prototype self-tests: ${selfTestSummary}`);

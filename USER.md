@@ -71,23 +71,31 @@ panel and prints the live pixels. `.env` is gitignored — never commit credenti
 ### Make the ping pong sim the only display
 
 In the web UI **Apps** tab, switch off `Time`, `Date`, `Temperature`, `Humidity`,
-`Battery` and leave only `pingpong` on (or send one API call):
+`Battery` and leave only `pingpong` on. From this repo (with `.env` set) it is one command:
 
 ```sh
-curl -X PUT http://<clock-ip>/api/v1/apps/order \
-  -H 'Content-Type: application/json' \
-  -d '{"order":["pingpong"],"disabled":["Time","Date","Temperature","Humidity","Battery"]}'
+scripts/apps.sh only-pingpong
 ```
 
 ### Turn the clock / other apps back on
 
-Web UI **Apps** tab: flip the switches back on (drag to reorder). Or over the API:
+Web UI **Apps** tab: flip the switches back on (drag to reorder). Or from this repo:
 
 ```sh
-curl -X PUT http://<clock-ip>/api/v1/apps/order \
-  -H 'Content-Type: application/json' \
-  -d '{"order":["Time","Date","Temperature","Humidity","Battery","pingpong"],"disabled":[]}'
+scripts/apps.sh all       # restores Time, Date, Temperature, Humidity, Battery + pingpong rotation
+scripts/apps.sh status    # prints enabled apps + currentApp, fps, battery
 ```
+
+(Under the hood these call `PUT /api/v1/apps/order`; see `scripts/apps.sh`.)
+
+### Clock buttons
+
+- **Left** (top left): shows the **LADDER** standings banner (scrolls once), then resumes the match.
+- **Right** (top right): shows **all six** faces panning side to side for 5 s, then resumes.
+- **OK** (middle): dismisses the overlay and returns to the match immediately. When nothing is
+  showing, OK is left to AWTRIX (so it does not get captured).
+
+The match is paused while an overlay shows and continues from the same point afterwards.
 
 ### Settings
 
@@ -153,7 +161,7 @@ node verifier/verify.js
 
 Builds a host Berry interpreter with the TC001's single-float numeric config (first run
 clones `berry-lang/berry`, pinned) and compares the Berry app against
-`prototype/pingpong-sim.html`: 559 full 32×8 framebuffers for every move/player/score/callout/
+`prototype/pingpong-sim.html`: 568 full 32×8 framebuffers for every move/player/score/callout/
 ice-bath scene, plus seeded frame-by-frame simulation runs and ladder state. Exits `PASS`
 or shows the first differing pixel/frame.
 

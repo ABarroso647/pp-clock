@@ -155,3 +155,24 @@ for i : 0..ifr-1
   print("F", "ice", i, _fb_h1(), _fb_h2(), kind, _fb_hex())
 end
 print("L", "ice", _state_str(iapp))
+
+# button overlays: left = ladder banner, right = lineup, select dismisses; match pauses under overlay
+_now = 2000
+var bapp = factory()
+bapp.draw()
+var k0 = bapp.sc["kind"]
+var rL = bapp.on_button("left")
+var oL = bapp.ov == nil ? "-" : bapp.ov["kind"]
+_now = 2100
+bapp.draw()
+var ot1 = bapp.ov_t
+var kt1 = bapp.sc_t
+var rR = bapp.on_button("right")
+var oR = bapp.ov == nil ? "-" : bapp.ov["kind"]
+_now = 2200
+bapp.draw()
+var rS = bapp.on_button("select")
+var oS = bapp.ov == nil ? "-" : bapp.ov["kind"]
+_now = 2300
+bapp.draw()
+print("B", k0, rL, oL, kt1 == 0, ot1 > 0, rR, oR, rS, oS, bapp.sc["kind"])
