@@ -231,8 +231,8 @@ function pointCons(m, side) {
 // In practice Adam and Allen drill one thing: Allen blasts smashes, Adam chops them back.
 const PRACTICE_MV = { Allen: { smash: 1 }, Adam: { chop: 1 } };
 function rally(m, server) {
-  const shots = [], cons = [pointCons(m, 0), pointCons(m, 1)]; let by = server, inP = 0;
-  for (let n = 0; n < 60; n++) {
+  const shots = [], cons = [pointCons(m, 0), pointCons(m, 1)]; let by = server, inP = 0, n = 0, serveDoOver = 0;
+  while (n < 60) {
     const pl = PLAYERS[m.p[by]];
     let move;
     if (n === 0) {
@@ -243,23 +243,28 @@ function rally(m, server) {
     const err = move === "smash" && pl.smashErr != null ? pl.smashErr : move === "delay" && pl.delayErr != null ? pl.delayErr : move === "fastserve" ? pl.fastErr : MOVES[move].e;
     // serves almost always go in (fast serves are the gamble); every extra shot adds pressure so rallies stay ping-pong length
     const pMake = n === 0 ? Math.min(0.998, cons[by] + 0.06) - err : cons[by] - err - inP * (1 - pl.ret) - n * RALLY_PRESSURE * (1 - pl.comp);
-    let made = Math.random() < pMake, clip = false, miss = null;
+    let made = Math.random() < pMake, clip = false, miss = null, over = null;
     if (!made) {
       miss = move === "smash" ? (Math.random() < 0.5 ? "net" : "long") : ["net", "long", "long"][Math.floor(Math.random() * 3)];
       // clipped the top of the net and it dribbled over: lucky, and you say "sorry"
       if (n > 0 && miss === "net" && Math.random() < 0.06) { made = true; clip = true; miss = null; }
+      if (miss === "long") over = 1 + Math.floor(Math.random() * 3);   // misses the far edge by 1, 2 or 3 px
+    }
+    // serve fault: everybody gets ONE do-over, then serves again (only a second fault loses the point)
+    if (n === 0 && !made) {
+      if (serveDoOver === 0) { serveDoOver = 1; continue; }
     }
     // once in a while a good shot catches the far edge of the table and dies there: unreturnable, and you say "sorry"
-    const edge = made && !clip && n > 0 && Math.random() < 0.004, missOut = edge ? null : miss;
+    const edge = made && !clip && n > 0 && Math.random() < 0.004;
     // and a wall shot can come off the wall and just roll dead on the table: unreturnable "roller"
     const roll = made && !clip && !edge && move === "wall" && n > 0 && Math.random() < 0.04;
-    shots.push({ by, move, made, miss: edge || roll ? null : miss, clip, edge, roll });
+    shots.push({ by, move, made, miss: edge || roll ? null : miss, clip, edge, roll, over });
     if (!made) return { winner: 1 - by, shots };
     if (edge || roll) return { winner: by, shots };
     // "bite": how much a player's shots hurt (Adam: steady, no killer shot)
     const th = pl.tryhard && m.s[0] + m.s[1] >= pl.tryhard.from ? pl.tryhard : null;   // Alex turns it up after halfway
     inP = n === 0 ? pl.serve + (th ? th.serve : 0) + (move === "wallserve" ? pl.wallBite : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) + (move === "chopserve" ? CHOP_SERVE_BITE : 0) + (move === "curveserve" ? CURVE_SERVE_BITE : 0)
-      : MOVES[move].p * (pl.bite ?? 1) * (th ? 1.5 : 1); by = 1 - by;
+      : MOVES[move].p * (pl.bite ?? 1) * (th ? 1.5 : 1); by = 1 - by; n++;
   }
   return { winner: by, shots };
 }
@@ -330,20 +335,30 @@ function endPoint(m, r) {
   const call = callout(r), toScore = () => { scene = { kind: "score", m, dur: 900, next: () => startPoint(m) }; };
   if (call) scene = { kind: "call", m, s: call, c: COL(m.p[r.winner]), dur: 1100, next: toScore }; else toScore();
 }
+// call-out wording: a few variants per event so it's not always the same word (all fit 32 px; checked by self-tests)
+const CALLOUTS = {
+  fault: ["FAULT", "FAULT!"], sorry: ["SORRY!", "SORRY!!"], roller: ["ROLLER!", "ROLLIN'!"], wallace: ["WALL ACE"], ace: ["ACE!", "ACED!"],
+  smashed: ["SMASH!", "BOOM!", "SLAM!", "WHACK!"], snake: ["SNAKE!", "HISS!", "SNAKE!!"], delayed: ["DELAYED!", "WAITED!"],
+  wall: ["WALL!", "WALL!!", "THUD!"], curved: ["CURVED!", "SWERVE!"], chop: ["CHOP!", "SPIN!", "CHOPPED!"],
+  close: ["CLOSE!"], ouch: ["OUCH!", "OW!"], netted: ["NETTED", "NET!"],
+};
+const pickC = k => { const a = CALLOUTS[k]; return a[Math.floor(Math.random() * a.length)]; };
 function callout(r) {
   const n = r.shots.length, last = r.shots[n - 1], prev = r.shots[n - 2];
-  if (["serve", "wallserve", "fastserve", "chopserve", "curveserve"].includes(last.move)) return "FAULT";
-  if (r.shots.some(s => s.clip || s.edge)) return "SORRY!";   // nicked the net and it went over, or caught the table edge and dropped
-  if (r.shots.some(s => s.roll)) return "ROLLER!";            // came off the wall and rolled dead on the table
-  if (n === 2) return prev.move === "wallserve" ? "WALL ACE" : "ACE!";
+  if (["serve", "wallserve", "fastserve", "chopserve", "curveserve"].includes(last.move)) return pickC("fault");
+  if (r.shots.some(s => s.clip || s.edge)) return pickC("sorry");   // nicked the net and it went over, or caught the table edge and dropped
+  if (r.shots.some(s => s.roll)) return pickC("roller");            // came off the wall and rolled dead on the table
+  if (!last.made && last.miss === "long" && last.move === "smash") return pickC("ouch");   // a wild smash whips straight at the other player
+  if (!last.made && last.miss === "long" && last.over === 1) return pickC("close");        // missed the far edge by a single pixel
+  if (n === 2) return prev.move === "wallserve" ? pickC("wallace") : pickC("ace");
   if (n >= 12) return n + " HITS";
-  if (last.move === "smash") return last.miss === "net" ? "NETTED" : "OUT!";
-  if (prev && prev.move === "smash") return "SMASH!";
-  if (prev && prev.move === "snake") return "SNAKE!";
-  if (prev && prev.move === "delay") return "DELAYED!";
-  if (prev && prev.move === "wall") return "WALL!";
-  if (prev && prev.move === "curve") return "CURVED";
-  if (prev && prev.move === "chop") return Math.random() < 0.5 ? "CHOP!" : null;
+  if (last.move === "smash") return last.miss === "net" ? pickC("netted") : pickC("ouch");
+  if (prev && prev.move === "smash") return pickC("smashed");
+  if (prev && prev.move === "snake") return pickC("snake");
+  if (prev && prev.move === "delay") return pickC("delayed");
+  if (prev && prev.move === "wall") return pickC("wall");
+  if (prev && prev.move === "curve") return pickC("curved");
+  if (prev && prev.move === "chop") return Math.random() < 0.6 ? pickC("chop") : null;
   return null;
 }
 function endMatch(m) {
@@ -409,9 +424,12 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
   const pf = preFrac(s);
   if (pf && p < pf) { const w = p / pf; return [X(0), 4.2 + 2.9 * (0.5 - 0.5 * Math.cos(Math.PI * w))]; }
   if (pf) p = (p - pf) / (1 - pf);
-  if (!s.made) {   // long / wide: sails past the far end of the table without landing and drops off beyond it
-    const y = p < 0.74 ? spline([[0, 4], [0.2, 1.6], [0.45, 1.2], [0.69, 3.0], [0.74, 3.4]], p) : 3.4 + (p - 0.74) / 0.26 * 5.1;
-    return [X(p * 1.35), y];
+  if (!s.made) {
+    if (s.move === "smash") return [X(p * 17 / 15), 4.2 - Math.min(1, p * 3) * 0.8];   // a wild smash whips straight at the other player (col 25 / 6)
+    // long / wide: sails past the far end of the table without landing and drops off beyond it, over by 1-3 px
+    const k = (14 + (s.over ?? 2)) / 15, edgeP = (14.5 / 15) / k;
+    const y = p < edgeP ? spline([[0, 4], [0.25, 1.7], [0.6, 1.2], [1, 3.2]], p / edgeP) : 3.2 + (p - edgeP) / (1 - edgeP) * 5.3;
+    return [X(p * k), y];
   }
   let x = X(p), y = spline(ARCS[s.clip ? "clip" : s.edge ? "edge" : s.move] || ARCS.normal, p);
   if (s.move === "snake" && !s.clip && !s.edge) {
@@ -474,9 +492,13 @@ function drawRally(sc, k, t) {
   // dotted trails behind the trick shots show the shape of the flight (curve, snake, smash)
   const TR = { smash: [[0.12, 0x9a3a10], [0.24, 0x502008]], curve: [[0.05, 0x7040a0], [0.10, 0x4a2880], [0.15, 0x2c1850]], snake: [[0.05, 0x30b050], [0.10, 0x1c7838], [0.15, 0x0e3c20]] };
   for (const [dp, col] of TR[cur.move] || []) { const [tx, ty] = ballAt(cur, Math.max(0, p - dp)); pixel(tx, ty, col); }
-  if (((cur.move === "wall" || cur.move === "wallserve") && p > 0.29 && p < 0.37) || (cur.clip && Math.abs(p - 0.5) < 0.07)) {
-    pixel(x - 1, cur.clip ? 4 : 0, 0xffffff); pixel(x, cur.clip ? 4 : 0, 0xffffff); pixel(x + 1, cur.clip ? 4 : 0, 0xffffff);   // ball hits the wall / clips the net
+  const wallHit = (cur.move === "wall" || cur.move === "wallserve") && p > 0.27 && p < 0.44;
+  if (wallHit) {   // big flickering white burst where the ball slams the orange wall: 5 wide + sparks below
+    const hx = cur.by === 0 ? 13 : 18, flick = Math.floor(p * 100) % 2 === 0;
+    for (let i = -2; i <= 2; i++) pixel(hx + i, 0, flick ? 0xffffff : 0xffd6b0);
+    pixel(hx - 1, 1, 0xffffff); pixel(hx + 1, 1, 0xffffff); pixel(hx, 1, flick ? 0xffd6b0 : 0xffffff);
   }
+  if (cur.clip && Math.abs(p - 0.5) < 0.07) { pixel(x - 1, 4, 0xffffff); pixel(x, 4, 0xffffff); pixel(x + 1, 4, 0xffffff); }   // clips the net top
   if (cur.edge && p > 0.84 && p < 0.95) { const ex = cur.by === 0 ? TABLE_R : TABLE_L; pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff); }   // clips the far table edge
   // ball colour says the shot: smash (and the fast roller) red-orange, chop icy blue, curve violet, snake green, fast serve yellow
   pixel(x, y, cur.roll ? 0xff5020 : { smash: 0xff5020, chop: 0x80d0ff, chopserve: 0x80d0ff, curve: 0xc080ff, curveserve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050, delay: 0x60ffe0 }[cur.move] ?? 0xffa040);
@@ -716,13 +738,32 @@ function runTests() {
     }
   }
   ok("every shot in 800 rallies starts where the previous one ended", maxGap <= 0.6, `max gap ${maxGap.toFixed(2)}px ${gapAt}${gapRallies ? " (" + gapRallies + " over)" : ""}`);
-  // long miss: never comes down on the table — it sails past the far end and drops beyond the table edge
-  for (const by of [0, 1]) {
-    const s = { by, move: "normal", made: false, miss: "long" };
+  // long miss: never comes down on the table — sails past the far end by 1, 2 or 3 px and drops beyond the table edge
+  for (const by of [0, 1]) for (const ov of [1, 2, 3]) {
+    const s = { by, move: "normal", made: false, miss: "long", over: ov };
     let landed = 0; const end = ballAt(s, 1);
     for (let i = 0; i <= 200; i++) { const [x, y] = ballAt(s, i / 200), rx = Math.round(x), ry = Math.round(y); if (rx >= TABLE_L && rx <= TABLE_R && ry >= 5) landed++; }
-    ok(`long miss ${by ? "R→L" : "L→R"}: sails past the far end and drops off beyond the table (never lands on it)`, landed === 0 && (by === 0 ? end[0] > TABLE_R : end[0] < TABLE_L) && end[1] > 7, `ends (${end[0].toFixed(1)}, ${end[1].toFixed(1)})`);
+    const wantEnd = by === 0 ? TABLE_R + ov : TABLE_L - ov;
+    ok(`long miss ${by ? "R→L" : "L→R"} by ${ov}px: drops off beyond the table, never lands on it`, landed === 0 && Math.round(end[0]) === wantEnd && end[1] > 7, `ends (${end[0].toFixed(1)}, ${end[1].toFixed(1)})`);
   }
+  // smash long miss sails straight at the other player (col 25 / 6)
+  for (const by of [0, 1]) {
+    const s = { by, move: "smash", made: false, miss: "long" }, end = ballAt(s, 1);
+    ok(`wild smash ${by ? "R→L" : "L→R"}: whips straight at the other player`, Math.round(end[0]) === (by === 0 ? 25 : 6) && Math.round(end[1]) === 3, `ends (${end[0].toFixed(1)}, ${end[1].toFixed(1)})`);
+  }
+  // every call-out string fits 32 px
+  const badCall = Object.entries(CALLOUTS).flatMap(([k, arr]) => arr.filter(s => text_ink_width(s) > 32).map(s => `${k}:"${s}"=${text_ink_width(s)}px`));
+  ok("every call-out variant fits the panel (<= 32 px)", badCall.length === 0, badCall.join(", "));
+  // serve faults get one do-over: a faulted point (single-shot rally that missed) is rare (only a second fault loses the point)
+  let dfTotal = 0, dfWorst = "";
+  for (let i = 0; i < 6; i++) {
+    const m = newMatch(i, (i + 1) % 6); let df = 0;
+    for (let k = 0; k < 3000; k++) { m.first = 0; m.s = [0, 0]; const r = rally(m, 0); if (r.shots.length === 1 && !r.shots[0].made) df++; }
+    dfTotal += df; if (df > 15) dfWorst += ` ${PLAYERS[i].name}:${df}/3000`;
+  }
+  ok("serve faults get a do-over (only a double fault loses the point; <0.5% of serves)", dfWorst === "", dfWorst || `${dfTotal} double faults in 18000 serves`);
+  const doOverTest = (() => { let first = 0; for (let k = 0; k < 4000; k++) { const m = newMatch(3, 1); m.first = 0; m.s = [0, 0]; const r = rally(m, 0); if (r.shots.length >= 2) first++; } return first; })();
+  ok("most serves go into play (rally has >=2 shots)", doOverTest > 3000, `${doOverTest}/4000 rallies had a return`);
   // special outcomes
   const rollEdge = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 0.86));
   const rollEnd = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 1));
