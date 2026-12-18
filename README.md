@@ -10,6 +10,8 @@ The clock runs one Berry script (`.ax`) that polls the YouTube Data API v3 and d
 apps/        Berry apps that get installed on the clock (*.ax)
 prototype/   throwaway browser simulator for picking a design
 scripts/     deploy.sh: install, check compile errors, pin, dump the screen
+.agents/skills/awtrix-berry-app/   official AWTRIX NG agent skill (Berry API reference), project-local
+.claude/skills/awtrix-berry-app    symlink to the above, for Claude Code
 ```
 
 ## Prototype
