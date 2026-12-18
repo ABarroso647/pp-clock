@@ -27,18 +27,19 @@ cable, no flashing and no install step.
 
 | Button | What it does |
 |---|---|
-| **Left** | Switches the clock to the **LADDER** standings looping continuously |
-| **Right** | Switches to the **people loop**: all six faces bouncing, then a **battery icon + %** page, a **thermometer icon + temperature** page, and rank-ordered **stats cards** (win% + green/red W/L bar, then exact `winsW lossesL`; wide records scroll) |
+| **Left** | Switches the clock to the **people loop**: all six faces bouncing, then a **battery icon + %** page, a **thermometer icon + temperature** page, and rank-ordered **stats cards** |
+| **Right** | Switches the clock to the **LADDER** standings looping continuously |
 | **OK** | Returns to the game, resuming exactly where it paused |
 
 - While the leaderboard or people view is showing, the match **sits paused** at the current
   point until you press **OK** — there's nothing to wait for.
-- People loop timing: faces bounce for 4 s, then battery (~1.5 s), then temperature (~1.5 s),
-  repeating every 7 s until OK. Battery icon is green ≥50%, yellow 20–49%, red <20%; text shows
+- People loop timing: faces bounce for 4 s, then battery (1.5 s), then temperature (1.5 s),
+  then 12 rank-order stats cards (1.5 s each: win% then record per player, 18 s), repeating
+  every 25 s until OK. Battery icon is green ≥50%, yellow 20–49%, red <20%; text shows
   e.g. `71%`. Temperature shows one decimal, e.g. `27.8°C` (read from the TC001's built-in
   sensor inside the case, not a room thermometer — LEDs/ESP32/battery warm it, so it often reads ~30 °C+ even in a cooler room). Both values refresh about once a second.
 - Between matches the clock goes straight into the next match banner; the ladder standings
-  aren't scrolled automatically — press **Left** whenever you want them.
+  aren't scrolled automatically — press **Right** whenever you want them.
 - Settings: web UI → **Apps** → gear on `pingpong` → `speed` (0.5–4, default 1) and `curly`
   (Adam's curly hair, default on).
 
@@ -120,13 +121,15 @@ If `.local` doesn't resolve on a particular network, check the router's device l
   ice bath.
 - **Persistent win/loss totals.** Every completed match (practice included) increments each
   player's wins/losses and saves them to the AWTRIX app store, so totals survive reboots. The
-  people loop (Right button) cycles the cards in current **ladder rank order**: `NAME win%`
-  (floored integer) with a 2px green/red W/L bar, then exact `winsW lossesL` (wins green,
-  losses red). Counts are 64-bit integers with no cap or overflow; a record card wider than
-  32px auto-scrolls instead of clipping (handles 10k+ games). The ladder order, last result and
-  next-match block still live in RAM only, so rebooting/re-uploading resets the ladder
-  (Alex, Max, Adam, Allen, Adrian, Cameron) to the initial order; deleting/reinstalling the
-  app or a clock reset may also clear the stored totals.
+  people loop (Left button) cycles cards in current **ladder rank order**: a win% card with a
+  3-letter scoreboard label (`ALX`, `MAX`, `ADM`, `ALN`, `ADR`, `CAM`; name in player colour,
+  floored integer % in yellow), then a record card (wins green, losses red). Below 1,000 the
+  record shows exact `62W 18L`; at 1,000+ it switches to compact `K` (`1.0K`, `12K`, `150K`)
+  and `M` at 1,000,000+ (W/L letters dropped when abbreviated), sized to fit 32px statically —
+  nothing scrolls. Counts are 64-bit integers with no cap or overflow. The ladder order, last
+  result and next-match block still live in RAM only, so rebooting/re-uploading resets the
+  ladder (Alex, Max, Adam, Allen, Adrian, Cameron) to the initial order; deleting/reinstalling
+  the app or a clock reset may also clear the stored totals.
 
 ## Easy commands (owner machine / repo)
 
@@ -156,16 +159,19 @@ Compares `apps/pingpong.ax` against [`prototype/pingpong-sim.html`](prototype/pi
   config (first run clones/builds pinned `berry-lang/berry`) and AWTRIX drawing/sensor stubs
   that reject non-integer pixel coords;
 - runs the JS prototype in a Node `vm` with a minimal DOM stub and the same xorshift32 PRNG;
-- compares **653 full 32×8 framebuffers** (every move × both sides, clip/edge/roll/net/long-miss
+- compares **665 full 32×8 framebuffers** (every move × both sides, clip/edge/roll/net/long-miss
   variants, heads/paddles, scores/deuce/adv, banners/marquee, all call-outs, ice-bath phases,
-  lineup panning, people/battery/temperature/stats pages including wide 10k scrolling and zero
-  stats);
+  lineup panning, people/battery/temperature/static stats pages including K/M boundary cards,
+  zero stats, and one-year uptime cases at 31,536,000,000 ms);
 - compares seeded frame-by-frame pixel hashes, scene kinds, final ladder state and win/loss
-  totals over multi-minute simulation runs, reloads the Berry app from the store to verify
-  persisted totals, plus a forced Alex loss through `result → ice bath → next match`;
-- checks clock buttons (left loops ladder, right loops people + sensor values, OK returns to a
-  paused match);
-- checks the prototype's **110/110** self-tests (including random sides + challenger-first-serve invariant).
+  totals over multi-minute simulation runs (including a run starting at 1-year uptime),
+  reloads the Berry app from the store to verify persisted totals and formatted stat strings,
+  checks compact-count formatting boundaries, plus a forced Alex loss through
+  `result → ice bath → next match`;
+- checks clock buttons (left loops people/stats + wraps the 25 s cycle, right loops ladder
+  banner, OK returns to a paused match);
+- checks the prototype's **111/111** self-tests (including random sides, challenger-first-serve,
+  and stats formatting/fit invariants).
 
 Exits `0` with `PASS`, otherwise names the first differing pixel/frame. Berry build cache is
 `verifier/.build/` (gitignored).

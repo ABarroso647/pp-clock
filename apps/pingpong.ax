@@ -8,7 +8,7 @@ import math
 import json
 class PingPong
 var speed,curly,rng,players,moves,shot,pre,arcs,pal,font,big7,callouts,trails,bcols,longarc
-var ladder,last,block,ice_loser,alex_lost,sc,sc_t,last_ms,ov,ov_t,bat,bats,tmp,wins,losses,wps,wss,lss
+var ladder,last,block,ice_loser,alex_lost,sc,sc_t,last_ms,ov,ov_t,bat,bats,tmp,wins,losses,wps,wss,lss,snames
 def init()
 self.speed=store.get("speed")*1.0
 self.curly=store.get("curly")
@@ -48,6 +48,7 @@ if lv==nil||!isinstance(lv,list)||size(lv)!=6 self.losses=[0,0,0,0,0,0] else sel
 self.wps=["--","--","--","--","--","--"]
 self.wss=["0W","0W","0W","0W","0W","0W"]
 self.lss=["0L","0L","0L","0L","0L","0L"]
+self.snames=["ALX","MAX","ADM","ALN","ADR","CAM"]
 end
 def on_show()
 self.last_ms=now_ms()
@@ -96,6 +97,27 @@ for p:pieces wd+=self.tw(p[0])+1 end
 var ink=wd-1
 if ink<0 ink=0 end
 return(32+ink)*1000.0/21.0
+end
+def snum(n)
+if n<1000 return str(n) end
+if n<10000 return str(n/1000)+"."+str((n/100)%10)+"K" end
+if n<1000000 return str(n/1000)+"K" end
+return str(n/1000000)+"M"
+end
+def st()
+for i:0..5
+var ww=self.wins[i]
+var ll=self.losses[i]
+var tt=ww+ll
+self.wps[i]=tt>0?str((ww*100)/tt)+"%":"--"
+if ww>=1000||ll>=1000
+self.wss[i]=self.snum(ww)
+self.lss[i]=self.snum(ll)
+else
+self.wss[i]=str(ww)+"W"
+self.lss[i]=str(ll)+"L"
+end
+end
 end
 def pc(k)
 var aa=self.callouts[k]
@@ -454,6 +476,7 @@ self.wins[win]+=1
 self.losses[lose]+=1
 store.set("wins",self.wins)
 store.set("losses",self.losses)
+self.st()
 var climbed=false
 if!m.find("practice",false)
 climbed=win==ch
@@ -557,14 +580,6 @@ var sg=ti<0?"-":""
 if ti<0 ti=-ti end
 self.tmp=sg+str(ti/10)+"."+str(ti%10)+"^C"
 end
-for i:0..5
-var ww=self.wins[i]
-var ll=self.losses[i]
-var tt=ww+ll
-self.wps[i]=tt>0?str((ww*100)/tt)+"%":"--"
-self.wss[i]=str(ww)+"W"
-self.lss[i]=str(ll)+"L"
-end
 if self.ov!=nil&&self.ov["kind"]=="people"
 self.ov["b"]=self.bat
 self.ov["bs"]=self.bats
@@ -573,6 +588,12 @@ end
 end
 def on_button(btn)
 if btn=="left"
+self.loop()
+self.st()
+self.ov={"kind":"people","b":self.bat,"bs":self.bats,"t":self.tmp,"lad":self.ladder,"wins":self.wins,"loss":self.losses,"wps":self.wps,"wss":self.wss,"lss":self.lss}
+self.ov_t=0.0
+return true
+elif btn=="right"
 var out=[["LADDER ",0x888888]]
 for r:0..5
 var pl=self.ladder[r]
@@ -580,11 +601,6 @@ out.push([str(r+1)+" ",0x666666])
 out.push([self.players[pl][0]+"  ",self.players[pl][1]])
 end
 self.ov={"kind":"banner","pieces":out,"dur":self.mms(out)}
-self.ov_t=0.0
-return true
-elif btn=="right"
-self.loop()
-self.ov={"kind":"people","b":self.bat,"bs":self.bats,"t":self.tmp,"lad":self.ladder,"wins":self.wins,"loss":self.losses,"wps":self.wps,"wss":self.wss,"lss":self.lss}
 self.ov_t=0.0
 return true
 elif btn=="select"
@@ -609,6 +625,8 @@ var od=self.ov["dur"]
 if od>0&&self.ov_t>=od
 self.ov_t=self.ov_t%od
 end
+elif self.ov["kind"]=="people"&&self.ov_t>=25000.0
+self.ov_t=self.ov_t%25000.0
 end
 else
 if self.sc==nil self.step(nil)end
@@ -652,13 +670,13 @@ var s=scn["s"]
 self.text((32-self.tw(s))>>1,6,s,scn["c"])
 elif kind=="lineup"
 var wd=53
-var x0=-self.rnd((math.sin(t/1600.0)*0.5+0.5)*(wd-32))
+var x0=-self.rnd((math.sin((t%10053)/1600.0)*0.5+0.5)*(wd-32))
 for i:0..5 self.head(i,x0+i*9,0,t,0,0,"")end
 elif kind=="people"
 var ph=k%25000.0
 if ph<4000.0
 var wd2=53
-var px0=-self.rnd((math.sin(t/1600.0)*0.5+0.5)*(wd2-32))
+var px0=-self.rnd((math.sin((t%10053)/1600.0)*0.5+0.5)*(wd2-32))
 for i:0..5 self.head(i,px0+i*9,0,t,0,0,"")end
 elif ph<5500.0
 var bp=int(scn["b"])
@@ -696,38 +714,28 @@ pixel(tx+x2,5,0xff3020)
 end
 self.text(tx+4,6,tt,0xffffff)
 else
-var sh=ph-7000.0
-var slot=int(sh/1500.0)
+var slot=int((ph-7000.0)/1500.0)
 var r=slot/2
 var pg=slot%2
 var pi=scn["lad"][r]
-var age=sh-slot*1500.0
 if pg==0
-var nm=self.players[pi][0]
+var nm=self.snames[pi]
 var wp=scn["wps"][pi]
-var twf=self.tw(nm)+self.tw(wp)+4
-var sx=(32-twf)>>1
-if twf>32 sx=32-int(age/16.0)end
+var wsa=self.tw(nm)
+var sx=(32-(wsa+self.tw(wp)+4))>>1
 self.text(sx,5,nm,self.players[pi][1])
-self.text(sx+self.tw(nm)+4,5,wp,0xffd000)
-var ww=scn["wins"][pi]
-var ll=scn["loss"][pi]
-var tot=ww+ll
-if tot>0
-var gw=(ww*28+int(tot/2))/tot
-if gw<0 gw=0 end
-if gw>28 gw=28 end
-rect_fill(2,6,gw,2,0x30e050)
-rect_fill(2+gw,6,28-gw,2,0xff3020)
-end
+self.text(sx+wsa+4,5,wp,0xffd000)
 else
 var ws=scn["wss"][pi]
 var ls=scn["lss"][pi]
-var twf=self.tw(ws)+self.tw(ls)+4
-var sx=(32-twf)>>1
-if twf>32 sx=32-int(age/16.0)end
+var wsa=self.tw(ws)
+var wsb=self.tw(ls)
+var gp=4
+if wsa+wsb+gp>32 gp=32-wsa-wsb end
+if gp<0 gp=0 end
+var sx=(32-(wsa+wsb+gp))>>1
 self.text(sx,6,ws,0x30e050)
-self.text(sx+self.tw(ws)+4,6,ls,0xff3020)
+self.text(sx+wsa+gp,6,ls,0xff3020)
 end
 end
 elif kind=="icebath"
@@ -772,11 +780,11 @@ self.head(0,12+shiver,cold>0.6?1:0,t,0,cold,((t/90)%2)!=0?"W":"m")
 for x:6..25 pixel(x,5,self.pal["K"])end
 rect_fill(7,6,18,2,0x1060c0)
 for i:0..5
-var q=((t*100+i*51800)%140000)/140000.0
+var q=(((t%1400)*100+i*51800)%140000)/140000.0
 pixel(8+(i*7)%16+self.rnd(q*2),6+(i%2),0xe0f4ff)
 end
 for i:0..6
-var q=((t*100+i*48800)%80000)/80000.0
+var q=(((t%800)*100+i*48800)%80000)/80000.0
 var xx=2+(i*11)%29
 if xx<11||xx>20
 var pq=1-q
@@ -905,7 +913,7 @@ if de<0 de=0 end
 var dd=de*de
 var dy=dip*(1-math.exp(-dd/2.0))*math.exp(-dd/70.0)
 pixel(x2,0,0)
-var hue=self.rnd((x2-9)*20+t*1.0)%360
+var hue=self.rnd((x2-9)*20+(t%360))%360
 if hue<0 hue+=360 end
 var seg=hue/60
 var rem=hue%60

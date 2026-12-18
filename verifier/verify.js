@@ -153,7 +153,12 @@ vm.runInContext(`
       const h = __hashPair();
       frames.push([i, h[0], h[1], scene ? scene.kind : "-", __fbHex()]);
     }
-    return { frames, state: __stateStr(), rec: L.rec.map(r => r.w + ":" + r.l).join(",") };
+    const statfmt = L.rec.map(r => {
+      const tt = r.w + r.l, wp = tt > 0 ? Math.floor(r.w * 100 / tt) + "%" : "--";
+      const [a, b] = statRecStrs(r.w, r.l);
+      return wp + "/" + a + "/" + b;
+    }).join(",");
+    return { frames, state: __stateStr(), rec: L.rec.map(r => r.w + ":" + r.l).join(","), statfmt };
   };
   globalThis.__runIce = function (cfg) {
     __setSeed(cfg.seed);
@@ -349,11 +354,11 @@ for (const byFirst of [0, 1]) {
     addScene(`people_stats_${i}`, "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pbase), statsKs[i], 1000 + i * 37);
   }
   const pwide = {
-    lad: [5, 0, 1, 2, 3, 4], wins: [10000, 62, 45, 10, 30, 5], loss: [9999, 18, 20, 4, 22, 8],
-    wps: ["99%", "77%", "69%", "71%", "57%", "38%"],
-    wss: ["10000W", "62W", "45W", "10W", "30W", "5W"], lss: ["9999L", "18L", "20L", "4L", "22L", "8L"],
+    lad: [0, 1, 2, 3, 4, 5], wins: [999, 1000, 1234, 10000, 123456, 1000000], loss: [999, 0, 9999, 9999, 999999, 1000000],
+    wps: ["50%", "100%", "10%", "50%", "10%", "50%"],
+    wss: ["999W", "1.0K", "1.2K", "10K", "123K", "1M"], lss: ["999L", "0", "9.9K", "9.9K", "999K", "1M"],
   };
-  for (const k of [7000, 7168, 7400, 8200, 8499, 8500, 8600, 9000, 9500, 9999]) {
+  for (const k of [7000, 8500, 10000, 11500, 13000, 14500, 16000, 17500, 19000, 20500, 22000, 23500, 25000]) {
     addScene(`people_wide_${k}`, "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pwide), k, 1000 + k);
   }
   const pzero = {
@@ -364,11 +369,22 @@ for (const byFirst of [0, 1]) {
   for (const k of [7000, 7200, 8500, 9200]) {
     addScene(`people_zero_${k}`, "people", Object.assign({ b: 0, bs: "0%", t: "--" }, pzero), k, 1000 + k);
   }
+  // one-year uptime: same pixels at t = 31,536,000,000 ms without float-precision drift
+  const YEAR_MS = 31536000000;
+  for (const t of [YEAR_MS, YEAR_MS + 1234]) {
+    addScene(`long_lineup_${t}`, "lineup", {}, 0, t);
+    addScene(`long_people_${t}`, "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pbase), 1000, t);
+    addScene(`long_score_${t}`, "score", { m: mkM(0, 2, 3, 5, 0) }, 0, t);
+  }
+  addScene("long_wall_hue", "rally", { m: pairMain, r: { winner: 0, shots: [mkShot(0, "wall")] } }, Math.round(jsShotMs(mkShot(0, "wall")) * 4 / 12), YEAR_MS + 777);
+  addScene("long_ice", "icebath", {}, 6000, YEAR_MS + 555, "MAX");
+  addScene("long_people_stats", "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pwide), 8500, YEAR_MS);
 }
 
 const engineCfg = [
   { seed: 12345, t0: 1000, step: 25, frames: 1200 },
   { seed: 987654, t0: 500, step: 25, frames: 900 },
+  { seed: 24680, t0: 31536000000, step: 25, frames: 300 },
 ];
 const iceCfg = { seed: 77777, t0: 1000, step: 25, frames: 1100 };
 
@@ -390,6 +406,8 @@ const berryRender = new Map();
 const berryFrames = new Map();
 const berryState = new Map();
 const berryPersist = new Map();
+const berryStatfmt = new Map();
+let berrySnum = "";
 let berryButtons = "";
 for (const line of berryRun.stdout.split("\n")) {
   const p = line.trim().split(/\s+/);
@@ -403,6 +421,10 @@ for (const line of berryRun.stdout.split("\n")) {
     berryState.set(p[1], p[2]);
   } else if (p[0] === "P") {
     berryPersist.set(p[1], p[2]);
+  } else if (p[0] === "Q") {
+    berryStatfmt.set(p[1], p[2]);
+  } else if (p[0] === "S") {
+    berrySnum = p[1] || "";
   } else if (p[0] === "B") {
     berryButtons = line.trim();
   }
@@ -479,18 +501,24 @@ for (const cfg of engineCfg) {
   if (berryPersist.get(String(cfg.seed)) !== jsRes.rec) {
     failures++;
     console.error(`MISMATCH reloaded stats ${cfg.seed}: berry=${berryPersist.get(String(cfg.seed))} js=${jsRes.rec}`);
+  } else if (berryStatfmt.get(String(cfg.seed)) !== jsRes.statfmt) {
+    failures++;
+    console.error(`MISMATCH reloaded stat strings ${cfg.seed}: berry=${berryStatfmt.get(String(cfg.seed))} js=${jsRes.statfmt}`);
   } else {
-    console.log(`ok  persistent store reload ${cfg.seed}: wins/losses match`);
+    console.log(`ok  persistent store reload ${cfg.seed}: wins/losses + stat strings match`);
   }
 }
+const jsSnum = vm.runInContext(`[0,999,1000,1234,9999,10000,123456,1000000].map(compactCount).join(",")`, ctx);
+if (berrySnum !== jsSnum) { failures++; console.error(`MISMATCH compact count formatting: berry=${berrySnum} js=${jsSnum}`); }
+else console.log("ok  compact count formatting: exact <1000, K from 1000, M from 1,000,000");
 {
   ctx.__cfg = iceCfg;
   const jsRes = vm.runInContext("__runIce(__cfg)", ctx);
   compareFrames("ice", iceCfg, jsRes);
 }
 
-if (berryButtons === "B banner true banner true true true true people 71% 27.8^C true true true - true banner") {
-  console.log("ok  button overlays: left=loops ladder, right=loops people+sensors, select=returns, match paused");
+if (berryButtons === "B banner true people 71% 27.8^C true true true true - true true banner true true true true - true true banner") {
+  console.log("ok  button overlays: left=people/stats (cycle wrap), right=ladder banner, select=returns, match paused");
 } else {
   failures++;
   console.error("MISMATCH buttons: " + berryButtons);

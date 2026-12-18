@@ -316,6 +316,14 @@ function settle(m) {   // a winning challenger swaps places with the one above; 
 // ═════════════ the show: a queue of timed scenes on the 32x8 ═════════════
 let speed = 1, scene = null, sceneT = 0, logEl;
 const NAME = i => PLAYERS[i].name.toUpperCase(), COL = i => PLAYERS[i].colour;
+const STAT_NAMES = ["ALX", "MAX", "ADM", "ALN", "ADR", "CAM"];   // 3-letter scoreboard labels so name+win% always fits 32px
+function compactCount(n) {
+  if (n < 1000) return "" + n;
+  if (n < 10000) return Math.floor(n / 1000) + "." + (Math.floor(n / 100) % 10) + "K";
+  if (n < 1000000) return Math.floor(n / 1000) + "K";
+  return Math.floor(n / 1000000) + "M";
+}
+const statRecStrs = (w, l) => (w >= 1000 || l >= 1000) ? [compactCount(w), compactCount(l)] : [w + "W", l + "L"];
 function log(s) { logEl.textContent += s + "\n"; if (logEl.textContent.length > 20000) logEl.textContent = logEl.textContent.slice(-15000); logEl.scrollTop = logEl.scrollHeight; }
 function ladderPieces() { const out = [["LADDER ", 0x888888]]; L.ladder.forEach((p, r) => out.push([(r + 1) + " ", 0x666666], [NAME(p) + "  ", COL(p)])); return out; }
 
@@ -508,7 +516,7 @@ function drawRally(sc, k, t) {
       // the contact spot and its neighbours stay put; the wall outside them bends down and away in a wide ring — concave
       const dy = dip * (1 - Math.exp(-(de * de) / 2)) * Math.exp(-(de * de) / 70);
       pixel(x2, 0, 0);
-      pixel(x2, rr(dy), hsv((x2 - TABLE_L) * 20 + t * 1.0, 100, 100));
+      pixel(x2, rr(dy), hsv((x2 - TABLE_L) * 20 + (t % 360), 100, 100));
     }
   }
   if (cur.clip && Math.abs(p - 0.5) < 0.07) { pixel(x - 1, 4, 0xffffff); pixel(x, 4, 0xffffff); pixel(x + 1, 4, 0xffffff); }   // clips the net top
@@ -565,8 +573,8 @@ function drawIceBath(k, t) {
   head(alex, 12 + shiver, cold > 0.6 ? 1 : 0, t, { cold, map: { m: Math.floor(t / 90) % 2 ? "W" : "m" } });   // shivering, teeth chattering, going blue
   for (let x = 6; x <= 25; x++) pixel(x, 5, PAL.K);
   rect_fill(7, 6, 18, 2, 0x1060c0);
-  for (let i = 0; i < 6; i++) { const q = ((t * 100 + i * 51800) % 140000) / 140000; pixel(8 + (i * 7) % 16 + rr(q * 2), 6 + (i % 2), 0xe0f4ff); }   // ice cubes bobbing
-  for (let i = 0; i < 7; i++) { const q = ((t * 100 + i * 48800) % 80000) / 80000, x = 2 + (i * 11) % 29; if (x < 11 || x > 20) pixel(x, 4 - q * 5, scale(PAL.Z, 1 - q)); }   // cold air
+  for (let i = 0; i < 6; i++) { const q = ((((t % 1400) * 100) + i * 51800) % 140000) / 140000; pixel(8 + (i * 7) % 16 + rr(q * 2), 6 + (i % 2), 0xe0f4ff); }   // ice cubes bobbing
+  for (let i = 0; i < 7; i++) { const q = ((((t % 800) * 100) + i * 48800) % 80000) / 80000, x = 2 + (i * 11) % 29; if (x < 11 || x > 20) pixel(x, 4 - q * 5, scale(PAL.Z, 1 - q)); }   // cold air
   if (cold > 0.7) for (let i = 0; i < 4; i++) if (tick(t + i * 150, 300)) { const x = 5 + i * 7; pixel(x, 1, 0xe0f4ff); pixel(x + 1, 1, 0xe0f4ff); pixel(x, 2, 0xe0f4ff); pixel(x + 1, 2, 0xe0f4ff); }   // frost creeping in
   const lineAt = ICE_LEAD + ICE_SPLASH + ICE_COLD;
   if (k > lineAt) { rect_fill(0, 0, 32, 8, 0); marquee(iceLinePieces(), k - lineAt); }
@@ -574,7 +582,7 @@ function drawIceBath(k, t) {
 const mixc = (a, b, k) => rgb(rr(((a >> 16) & 255) * (1 - k) + ((b >> 16) & 255) * k), rr(((a >> 8) & 255) * (1 - k) + ((b >> 8) & 255) * k), rr((a & 255) * (1 - k) + (b & 255) * k));
 const tick = (t, ms) => Math.floor(t / ms) % 2 === 1;
 function drawLineup(t) {   // everyone side by side, panning when they don't fit
-  const gap = 1, w = PLAYERS.length * 8 + (PLAYERS.length - 1) * gap, x0 = w <= 32 ? (32 - w) >> 1 : -rr((Math.sin(t / 1600) * 0.5 + 0.5) * (w - 32));
+  const tp = t % 10053, gap = 1, w = PLAYERS.length * 8 + (PLAYERS.length - 1) * gap, x0 = w <= 32 ? (32 - w) >> 1 : -rr((Math.sin(tp / 1600) * 0.5 + 0.5) * (w - 32));
   PLAYERS.forEach((_, i) => head(i, x0 + i * (8 + gap), 0, t));
 }
 function drawBatteryPage(b, bs) {
@@ -601,21 +609,16 @@ function drawPeople(sc, k, t) {
   else if (ph < 5500) drawBatteryPage(sc.b, sc.bs);
   else if (ph < STATS_START) drawTempPage(sc.t);
   else {
-    const sh = ph - STATS_START, slot = Math.floor(sh / STATS_CARD), r = Math.floor(slot / 2), pg = slot % 2, pi = sc.lad[r];
-    const age = sh - slot * STATS_CARD;
+    const slot = Math.floor((ph - STATS_START) / STATS_CARD), r = Math.floor(slot / 2), pg = slot % 2, pi = sc.lad[r];
     if (pg === 0) {
-      const name = NAME(pi), wp = sc.wps[pi], twf = text_ink_width(name) + text_ink_width(wp) + 4;
-      const x = twf > 32 ? 32 - Math.floor(age / 16) : (32 - twf) >> 1;
-      text(x, 5, name, COL(pi)); text(x + text_ink_width(name) + 4, 5, wp, 0xffd000);
-      const w = sc.wins[pi], l = sc.loss[pi], tot = w + l;
-      if (tot > 0) {
-        let gw = Math.floor((w * 28 + Math.floor(tot / 2)) / tot); gw = Math.max(0, Math.min(28, gw));
-        rect_fill(2, 6, gw, 2, 0x30e050); rect_fill(2 + gw, 6, 28 - gw, 2, 0xff3020);
-      }
+      const name = STAT_NAMES[pi], wp = sc.wps[pi], wn = text_ink_width(name);
+      const x = (32 - (wn + text_ink_width(wp) + 4)) >> 1;
+      text(x, 5, name, COL(pi)); text(x + wn + 4, 5, wp, 0xffd000);
     } else {
-      const ws = sc.wss[pi], ls = sc.lss[pi], twf = text_ink_width(ws) + text_ink_width(ls) + 4;
-      const x = twf > 32 ? 32 - Math.floor(age / 16) : (32 - twf) >> 1;
-      text(x, 6, ws, 0x30e050); text(x + text_ink_width(ws) + 4, 6, ls, 0xff3020);
+      const ws = sc.wss[pi], ls = sc.lss[pi], wa = text_ink_width(ws), wb = text_ink_width(ls);
+      let gp = 4; if (wa + wb + gp > 32) gp = 32 - wa - wb; if (gp < 0) gp = 0;
+      const x = (32 - (wa + wb + gp)) >> 1;
+      text(x, 6, ws, 0x30e050); text(x + wa + gp, 6, ls, 0xff3020);
     }
   }
 }
@@ -858,6 +861,10 @@ function runTests() {
   let sideInv = true;
   for (let k = 0; k < 200; k++) { const a = k % 6, b = (k + 1) % 6, m = newMatch(a, b); if (m.ch !== a || m.df !== b || m.p.slice().sort().join() !== [a, b].sort().join() || m.p[m.first] !== a) { sideInv = false; break; } }
   ok("sides random, challenger serves first (first = challenger's side)", sideInv);
+  // stats: exact W/L below 1000, compact K from 1000, every pairing fits 32px with no scrolling
+  const fitRec = (w, l) => { const [a, b] = statRecStrs(w, l); return text_ink_width(a) + text_ink_width(b) <= 32; };
+  const stOk = statRecStrs(62, 18).join(" ") === "62W 18L" && statRecStrs(999, 999).join(" ") === "999W 999L" && statRecStrs(1000, 0).join(" ") === "1.0K 0" && statRecStrs(123456, 9999).join(" ") === "123K 9.9K" && fitRec(999, 999) && fitRec(1000, 1000) && fitRec(123456, 999999) && fitRec(999999, 999999);
+  ok("stats: W/L below 1000, K from 1000, all record pairings fit 32px statically", stOk);
   // engine smoke: rallies + instant matches run with finite timing; walk a full match through the scene functions
   let engineOk = true, detail = "";
   try {

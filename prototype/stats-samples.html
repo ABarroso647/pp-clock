@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ping Pong Ladder — Stats Card Samples</title>
+<style>
+  :root {
+    --bg: #0a0d12;
+    --card: #111722;
+    --line: #263247;
+    --fg: #eef3fb;
+    --muted: #91a1b8;
+    --accent: #ffd000;
+    --green: #30e050;
+    --red: #ff3020;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  main { max-width: 1160px; margin: 0 auto; padding: 28px 22px 70px; }
+  h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.02em; }
+  h2 { margin: 34px 0 10px; font-size: 18px; }
+  h3 { margin: 0 0 6px; font-size: 14px; }
+  p { margin: 6px 0; color: var(--muted); }
+  code { background: #172033; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; color: #dbe7ff; }
+  .lead { color: #c9d5e6; font-size: 15px; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; margin-right: 6px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr); gap: 20px; align-items: start; }
+  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.22);
+  }
+  .screen-wrap { background: #05070a; border: 1px solid #253044; border-radius: 12px; padding: 12px; }
+  #liveCanvas { width: 100%; height: auto; display: block; border-radius: 9px; }
+  .live-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  button, select {
+    font: inherit; color: var(--fg); background: #172235; border: 1px solid #33445f;
+    border-radius: 8px; padding: 7px 11px; cursor: pointer;
+  }
+  button:hover, select:hover { background: #1d2b42; }
+  button:active { transform: translateY(1px); }
+  .live-caption { margin-top: 11px; min-height: 42px; }
+  .live-caption strong { color: var(--fg); }
+  .progress { height: 6px; background: #1b2638; border-radius: 99px; overflow: hidden; margin-top: 7px; }
+  .progress > i { display: block; height: 100%; width: 0%; background: var(--accent); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .btnmap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+  .btnmap div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #0e1420; font-size: 13px; color: var(--muted); }
+  .btnmap b { display: block; color: var(--fg); font-size: 13px; margin-bottom: 3px; }
+  .btnmap .good { border-color: #2c6c46; background: #0d1b14; }
+  .notes { margin: 12px 0 0; padding-left: 18px; color: #c1cee0; font-size: 13px; }
+  .notes li { margin: 4px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(282px, 1fr)); gap: 12px; margin-top: 12px; }
+  .sample { background: #0c111b; border: 1px solid var(--line); border-radius: 11px; padding: 11px; }
+  .sample canvas { width: 100%; height: auto; display: block; border-radius: 7px; background: #05070a; }
+  .sample .cap { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .sample .cap b { color: var(--fg); font-weight: 600; }
+  .sample .cap .tag { display: inline-block; margin-left: 6px; color: #9bb1d2; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+  .names { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  .names th, .names td { border-bottom: 1px solid var(--line); text-align: left; padding: 6px 8px; }
+  .names th { color: var(--muted); font-weight: 500; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .warn { border-color: #5c4b1a; background: #19160c; color: #e7d9ae; border-radius: 10px; padding: 10px 12px; margin-top: 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ping Pong Ladder — revised stats cards</h1>
+  <p class="lead">Preview only (not pushed to the clock yet). Fixes from your feedback: <b>no green/red bar</b>, <b>no names flying across the screen</b>, compact <b>K</b> from 1,000, and <b>Left = people/stats, Right = ladder</b>.</p>
+  <div>
+    <span class="pill">32 × 8 LED layout</span>
+    <span class="pill">static cards</span>
+    <span class="pill">1.5s per card</span>
+    <span class="pill">green = wins · red = losses</span>
+  </div>
+
+  <div class="layout" style="margin-top:16px">
+    <section class="panel">
+      <h2 style="margin-top:0">Live preview — the stats part of the people loop</h2>
+      <p>This is what cycles after faces → battery → temperature when you press <b>Left</b>. Pick a sample set or step through cards.</p>
+      <div class="screen-wrap">
+        <canvas id="liveCanvas" width="768" height="192" aria-label="32 by 8 LED preview"></canvas>
+      </div>
+      <div class="live-bar">
+        <button id="playBtn">Pause</button>
+        <button id="prevBtn">◀ Prev</button>
+        <button id="nextBtn">Next ▶</button>
+        <select id="dsSelect" aria-label="Sample dataset">
+          <option value="mock">Mock sample (small counts)</option>
+          <option value="year">1-year illustrative (speed 4)</option>
+        </select>
+      </div>
+      <div class="live-caption">
+        <div id="cardTitle"><strong>Loading…</strong></div>
+        <div id="cardDetail" style="font-size:13px"></div>
+        <div class="progress"><i id="progressFill"></i></div>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:#ffd000"></span>win% in yellow</span>
+        <span><span class="dot" style="background:#30e050"></span>wins</span>
+        <span><span class="dot" style="background:#ff3020"></span>losses</span>
+        <span>name uses player colour</span>
+      </div>
+    </section>
+
+    <aside>
+      <section class="panel">
+        <h2 style="margin-top:0">Buttons on the clock</h2>
+        <div class="btnmap">
+          <div class="good"><b>LEFT</b>People loop → faces → battery → temp → stats cards (in rank order)</div>
+          <div><b>RIGHT</b>Leaderboard banner (existing scrolling ladder)</div>
+          <div><b>OK</b>Close overlay / resume paused match</div>
+        </div>
+        <div class="warn">
+          The only text that still scrolls is the <b>Right</b> leaderboard banner (unchanged). Stats cards are completely static.
+        </div>
+        <h3 style="margin-top:16px">Why 3-letter labels?</h3>
+        <p>At this 5px pixel font, full <code>CAMERON 77%</code> is 42px wide — it cannot fit in 32px without scrolling or shrinking. These scoreboard labels always fit, even at <code>100%</code>:</p>
+        <table class="names">
+          <thead><tr><th>Player</th><th>Card label</th><th>Sample card</th></tr></thead>
+          <tbody id="namesBody"></tbody>
+        </table>
+      </section>
+    </aside>
+  </div>
+
+  <h2>Sample win% cards</h2>
+  <p>Cycles in current ladder rank order (rank 1 → rank 6), followed by that player's record card. No bar/bricks under the text.</p>
+  <div class="grid" id="winGrid"></div>
+
+  <h2>Sample record cards</h2>
+  <p>Below 1,000: exact <code>62W 18L</code> with W/L letters. At 1,000+: switches to compact <b>K</b> (<code>1.0K</code>, <code>12K</code>, <code>150K</code>); at 1,000,000+: <b>M</b>. Counts stay green/red; the letters are dropped once K/M is used because they don't fit. Every card fits statically — nothing scrolls.</p>
+  <div class="grid" id="recGrid"></div>
+
+  <h2>Illustrative 1-year totals (speed 4 ≈ 300k games per player)</h2>
+  <p>This is only to check the layout at long-run sizes; real numbers come from the clock's saved wins/losses. At the default speed 1 it is about 1/4 of these counts (~75k games per player). All of these fit 32px with no scrolling.</p>
+  <div class="grid" id="yearGrid"></div>
+
+  <h2>Edge cases</h2>
+  <div class="two-col">
+    <div>
+      <h3>What is shown</h3>
+      <ul class="notes">
+        <li><b>0 games:</b> win% is <code>--</code>; record is <code>0W 0L</code>.</li>
+        <li><b>999W 999L:</b> largest exact W/L record — fits at 32px using tighter spacing, still static.</li>
+        <li><b>1000 / 1234 / 9999:</b> <code>1.0K</code>, <code>1.2K</code>, <code>9.9K</code> (one decimal).</li>
+        <li><b>10,000 / 123,456 / 999,999:</b> <code>10K</code>, <code>123K</code>, <code>999K</code> (whole K).</li>
+        <li><b>1,000,000+:</b> <code>1M</code> (whole M).</li>
+        <li><b>100% win:</b> 3-letter label + <code>100%</code> = 30px — still fits.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Long-run checks already in the local build</h3>
+      <ul class="notes">
+        <li>Wins/losses are 64-bit and persist in the app store; they do not overflow.</li>
+        <li>People-overlay timer wraps every 25s so an overlay left open for months doesn't lose precision.</li>
+        <li>Lineup pan and rainbow wall reduce time inputs before float math so animations look the same at 1 year uptime.</li>
+        <li>Stats text is rebuilt only on match end / opening the loop, not every frame.</li>
+        <li>The verifier now renders at 31,536,000,000 ms (1 year) and runs a seeded engine slice from that timestamp.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Edge-case samples</h2>
+  <div class="grid" id="edgeGrid"></div>
+</main>
+
+<script>
+"use strict";
+// Same 5x5-ish pixel font as prototype/pingpong-sim.html / apps/pingpong.ax.
+const F = {};
+const def = (chars, rows) => chars.split("").forEach((ch, i) => F[ch] = rows.map(r => r.split(" ")[i]));
+def("0123456789", [
+  "### .#. ### ### #.# ### ### ### ### ###", "#.# ##. ..# ..# #.# #.. #.. ..# #.# #.#", "#.# .#. ### .## ### ### ### .#. ### ###",
+  "#.# .#. #.. ..# ..# ..# #.# .#. #.# ..#", "### ### ### ### ..# ### ### .#. ### ###"]);
+def("ABCDEFGHIJKL", [
+  ".#. ##. .## ##. ### ### .## #.# ### ..# #.# #..", "#.# #.# #.. #.# #.. #.. #.. #.# .#. ..# #.# #..", "### ##. #.. #.# ##. ##. #.# ### .#. ..# ##. #..",
+  "#.# #.# #.. #.# #.. #.. #.# #.# .#. #.# #.# #..", "#.# ##. .## ##. ### #.. .## #.# ### .#. #.# ###"]);
+def("OPQRSTUVXYZ", [
+  ".#. ##. .#. ##. .## ### #.# #.# #.# #.# ###", "#.# #.# #.# #.# #.. .#. #.# #.# #.# #.# ..#", "#.# ##. #.# ##. .#. .#. #.# #.# .#. .#. .#.",
+  "#.# #.. ##. #.# ..# .#. #.# #.# #.# .#. #..", ".#. #.. .## #.# ##. .#. ### .#. #.# .#. ###"]);
+F.M = ["#...#", "##.##", "#.#.#", "#...#", "#...#"]; F.N = ["#..#", "##.#", "#.##", "#..#", "#..#"]; F.W = ["#...#", "#...#", "#.#.#", "##.##", "#...#"];
+Object.assign(F, { " ": ["..", "..", "..", "..", ".."], ".": [".", ".", ".", ".", "#"], ":": [".", "#", ".", "#", "."], "!": ["#", "#", "#", ".", "#"],
+  "-": ["...", "...", "###", "...", "..."], "#": ["#.#", "###", "#.#", "###", "#.#"], "?": ["###", "..#", ".#.", "...", ".#."] });
+F["%"] = ["#.#", "..#", ".#.", "#..", "#.#"];
+
+const glyph = ch => F[ch] || F[ch.toUpperCase()] || F["?"];
+const textWidth = s => { let w = 0; for (const ch of s) w += glyph(ch)[0].length + 1; return w; };
+const inkWidth = s => Math.max(0, textWidth(s) - 1);
+
+const PLAYERS = [
+  { name: "Alex",    code: "ALX", colour: 0xffffff, win: 77 },
+  { name: "Max",     code: "MAX", colour: 0xff9040, win: 69 },
+  { name: "Adam",    code: "ADM", colour: 0x5a8cff, win: 71 },
+  { name: "Allen",   code: "ALN", colour: 0xffd000, win: 57 },
+  { name: "Adrian",  code: "ADR", colour: 0xc8a050, win: 38 },
+  { name: "Cameron", code: "CAM", colour: 0x9aa0a8, win: 3 },
+];
+
+// Exact same formatting rules as the Berry app / prototype.
+function compactCount(n) {
+  if (n < 1000) return "" + n;
+  if (n < 10000) return Math.floor(n / 1000) + "." + (Math.floor(n / 100) % 10) + "K";
+  if (n < 1000000) return Math.floor(n / 1000) + "K";
+  return Math.floor(n / 1000000) + "M";
+}
+function statRecStrs(w, l) {
+  return (w >= 1000 || l >= 1000) ? [compactCount(w), compactCount(l)] : [w + "W", l + "L"];
+}
+function pctStr(w, l) {
+  const t = w + l;
+  return t > 0 ? Math.floor(w * 100 / t) + "%" : "--";
+}
+
+// ── tiny framebuffer drawing API ──
+function setPx(px, x, y, c) {
+  x = Math.round(x); y = Math.round(y);
+  if (x >= 0 && y >= 0 && x < 32 && y < 8) px[y * 32 + x] = c;
+}
+function text(px, x, y, s, c) {
+  x = Math.round(x); y = Math.round(y);
+  for (const ch of s) {
+    const g = glyph(ch), gw = g[0].length;
+    for (let r = 0; r < 5; r++) for (let i = 0; i < gw; i++) if (g[r][i] === "#") setPx(px, x + i, y - 5 + r, c);
+    x += gw + 1;
+  }
+}
+
+// Exact card layout from prototype/app.
+function drawWinCard(px, pi, wp) {
+  const name = PLAYERS[pi].code, wn = inkWidth(name);
+  const x = (32 - (wn + inkWidth(wp) + 4)) >> 1;
+  text(px, x, 5, name, PLAYERS[pi].colour);
+  text(px, x + wn + 4, 5, wp, 0xffd000);
+}
+function drawRecCard(px, w, l) {
+  const [ws, ls] = statRecStrs(w, l);
+  const wa = inkWidth(ws), wb = inkWidth(ls);
+  let gp = 4; if (wa + wb + gp > 32) gp = 32 - wa - wb; if (gp < 0) gp = 0;
+  const x = (32 - (wa + wb + gp)) >> 1;
+  text(px, x, 6, ws, 0x30e050);
+  text(px, x + wa + gp, 6, ls, 0xff3020);
+}
+
+// ── LED canvas painter ──
+const hex = c => "#" + c.toString(16).padStart(6, "0");
+function paint(canvas, px, cell = 12) {
+  canvas.width = 32 * cell; canvas.height = 8 * cell;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#05070a"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const pad = Math.max(1, cell * 0.12), size = cell - pad * 2, rad = cell * 0.24;
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 32; x++) {
+    const c = px[y * 32 + x];
+    ctx.save();
+    if (c) {
+      ctx.shadowColor = hex(c); ctx.shadowBlur = cell * 0.38;
+      ctx.fillStyle = hex(c);
+    } else ctx.fillStyle = "#141b26";
+    ctx.beginPath();
+    ctx.roundRect(x * cell + pad, y * cell + pad, size, size, rad);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ── contact sheet cards ──
+function addSample(container, title, sub, drawFn) {
+  const card = document.createElement("div"); card.className = "sample";
+  const cv = document.createElement("canvas");
+  const px = new Uint32Array(32 * 8);
+  drawFn(px);
+  paint(cv, px, 12);
+  cv.style.width = "100%";
+  const cap = document.createElement("div"); cap.className = "cap";
+  cap.innerHTML = `<b>${title}</b><span class="tag">${sub}</span>`;
+  card.append(cv, cap); container.append(card);
+}
+
+const winGrid = document.getElementById("winGrid");
+for (const pi of [0, 2, 1, 3, 4, 5]) {
+  const p = PLAYERS[pi];
+  addSample(winGrid, `${p.code} ${p.win}%`, `rank-order win% card · ${p.name}`, px => drawWinCard(px, pi, p.win + "%"));
+}
+addSample(winGrid, "CAM 100%", "fits at 100% (30px)", px => drawWinCard(px, 5, "100%"));
+
+const recGrid = document.getElementById("recGrid");
+const recSamples = [
+  [62, 18, "under 1,000 · W/L labels"],
+  [0, 0, "no games yet"],
+  [999, 999, "largest exact W/L · tight fit"],
+  [1000, 0, "1,000 switches to K · no W/L letters"],
+  [1234, 9999, "one decimal K"],
+  [10000, 9999, "whole K"],
+  [123456, 999999, "123K / 999K · tight fit"],
+  [1000000, 1000000, "1,000,000+ uses M"],
+];
+for (const [w, l, sub] of recSamples) {
+  addSample(recGrid, `${statRecStrs(w, l).join(" ")}`, sub, px => drawRecCard(px, w, l));
+}
+
+// Illustrative 1-year table (speed 4 ~ 300k games per player)
+const yearData = [
+  { pi: 0, w: 231000, l: 69000 },
+  { pi: 2, w: 213000, l: 87000 },
+  { pi: 1, w: 207000, l: 93000 },
+  { pi: 3, w: 171000, l: 129000 },
+  { pi: 4, w: 114000, l: 186000 },
+  { pi: 5, w:   9000, l: 291000 },
+];
+const yearGrid = document.getElementById("yearGrid");
+for (const row of yearData) {
+  const p = PLAYERS[row.pi], wp = pctStr(row.w, row.l);
+  addSample(yearGrid, `${p.code} ${wp}`, `${p.name} win% card`, px => drawWinCard(px, row.pi, wp));
+  addSample(yearGrid, `${statRecStrs(row.w, row.l).join(" ")}`, `${p.name} record card · exact stored counts`, px => drawRecCard(px, row.w, row.l));
+}
+
+// Edge-case samples
+const edgeGrid = document.getElementById("edgeGrid");
+addSample(edgeGrid, "--", "no games · win% card", px => drawWinCard(px, 0, "--"));
+addSample(edgeGrid, "0W 0L", "no games · record card", px => drawRecCard(px, 0, 0));
+addSample(edgeGrid, "999W 999L", "largest exact W/L · static, no scroll", px => drawRecCard(px, 999, 999));
+addSample(edgeGrid, "1.0K 0", "crosses 1,000 · K on both numbers", px => drawRecCard(px, 1000, 0));
+
+// Names table
+const namesBody = document.getElementById("namesBody");
+for (const p of PLAYERS) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><span class="swatch" style="background:${hex(p.colour)}"></span>${p.name}</td><td><code>${p.code}</code></td><td><code>${p.code} ${p.win}%</code></td>`;
+  namesBody.append(tr);
+}
+
+// ── live preview (stats part of the people loop) ──
+const datasets = {
+  mock: {
+    ladder: [0, 2, 1, 3, 4, 5], // current rank order sample (Alex, Adam, Max, Allen, Adrian, Cameron)
+    wins: [62, 45, 10, 30, 5, 1],
+    loss: [18, 20, 4, 22, 8, 25],
+  },
+  year: {
+    ladder: [0, 2, 1, 3, 4, 5],
+    wins: [231000, 207000, 213000, 171000, 114000, 9000],
+    loss: [69000, 93000, 87000, 129000, 186000, 291000],
+  },
+};
+let dsKey = "mock", dataset = datasets[dsKey];
+let cardIndex = 0, playing = true, elapsed = 0, lastFrame = performance.now();
+const CARD_MS = 1500;
+const liveCanvas = document.getElementById("liveCanvas");
+const livePx = new Uint32Array(32 * 8);
+
+function currentCard() {
+  // 12 cards: rank 1 win%, rank 1 record, rank 2 win%, rank 2 record, ...
+  const rank = Math.floor(cardIndex / 2) % 6;
+  const pg = cardIndex % 2;
+  const pi = dataset.ladder[rank];
+  return { rank, pg, pi };
+}
+function drawLive() {
+  livePx.fill(0);
+  const { pg, pi } = currentCard();
+  if (pg === 0) drawWinCard(livePx, pi, pctStr(dataset.wins[pi], dataset.loss[pi]));
+  else drawRecCard(livePx, dataset.wins[pi], dataset.loss[pi]);
+  paint(liveCanvas, livePx, 24);
+  const { rank, pi: idx, pg: page } = currentCard();
+  const p = PLAYERS[idx], w = dataset.wins[idx], l = dataset.loss[idx];
+  const title = document.getElementById("cardTitle");
+  const detail = document.getElementById("cardDetail");
+  const label = dsKey === "year" ? "1-year sample" : "Mock sample";
+  if (page === 0) {
+    title.innerHTML = `<strong>Rank ${rank + 1} · ${p.name} (${p.code}) · win% card</strong>`;
+    detail.textContent = `Displays ${pctStr(w, l)} in yellow; name in player colour. No bar. (${label})`;
+  } else {
+    title.innerHTML = `<strong>Rank ${rank + 1} · ${p.name} (${p.code}) · record card</strong>`;
+    detail.textContent = `Stored ${w} W / ${l} L → ${statRecStrs(w, l)[0]} (green) ${statRecStrs(w, l)[1]} (red). Static card; no scrolling. (${label})`;
+  }
+  document.getElementById("progressFill").style.width = Math.min(100, (elapsed / CARD_MS) * 100) + "%";
+}
+
+function tick(now) {
+  if (playing) {
+    const dt = Math.min(250, now - lastFrame);
+    elapsed += dt;
+    if (elapsed >= CARD_MS) {
+      const step = Math.floor(elapsed / CARD_MS);
+      elapsed -= step * CARD_MS;
+      cardIndex = (cardIndex + step) % 12;
+    }
+    drawLive();
+  }
+  lastFrame = now;
+  requestAnimationFrame(tick);
+}
+
+document.getElementById("playBtn").onclick = e => {
+  playing = !playing;
+  e.target.textContent = playing ? "Pause" : "Play";
+  drawLive();
+};
+document.getElementById("prevBtn").onclick = () => {
+  cardIndex = (cardIndex + 11) % 12; elapsed = 0; drawLive();
+};
+document.getElementById("nextBtn").onclick = () => {
+  cardIndex = (cardIndex + 1) % 12; elapsed = 0; drawLive();
+};
+document.getElementById("dsSelect").onchange = e => {
+  dsKey = e.target.value; dataset = datasets[dsKey];
+  cardIndex = 0; elapsed = 0; drawLive();
+};
+
+drawLive();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
