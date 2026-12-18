@@ -518,13 +518,7 @@ var who = size(self.ice_loser) > 0 ? self.ice_loser : "SOMEONE"
 var ip = [["ALEX LOST TO " + who + " ~ ICE BATH ~ ",0x9ad0ff],["BRRR",0xffffff],[" ~ L + RATIO LOSER",0xffd000]]
 self.sc = {"kind":"icebath","dur":3600 + 700 + 7000 + self.mms(ip),"next":5}
 else
-var out = [["LADDER ",0x888888]]
-for r : 0..5
-var pl = self.ladder[r]
-out.push([str(r+1) + " ",0x666666])
-out.push([self.players[pl][0] + "  ",self.players[pl][1]])
-end
-self.sc = {"kind":"banner","pieces":out,"dur":self.mms(out),"next":0}
+self.step(nil)
 end
 end
 end

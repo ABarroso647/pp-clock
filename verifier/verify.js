@@ -165,12 +165,8 @@ vm.runInContext(`
     iceLoser = "CAMERON";
     const m = { p: [5, 0], s: [11, 0], first: 0, cons: [0.95, 0.95], practice: false };
     const rp = [["CAMERON", 0xffd000], [" WINS 11-0 ~ ", 0xffffff], ["NOW #1", 0xffd000]];
-    const after = () => {
-      const lp = ladderPieces();
-      scene = { kind: "banner", pieces: lp, dur: marqueePiecesMs(lp), next: startMatch };
-    };
     scene = { kind: "result", m, pieces: rp, dur: 1200 + marqueePiecesMs(rp), next: () => {
-      scene = { kind: "icebath", dur: iceBathLen(), next: after };
+      scene = { kind: "icebath", dur: iceBathLen(), next: startMatch };
     } };
     let lastT = cfg.t0;
     const frames = [];

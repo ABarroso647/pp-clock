@@ -366,10 +366,9 @@ function endMatch(m) {
   const res = settle(m), hi = Math.max(...m.s), lo = Math.min(...m.s), rk = "#" + (L.ladder.indexOf(res.win) + 1);
   log(`${PLAYERS[res.win].name} wins ${hi}-${lo}${res.practice ? " (practice)" : res.climbed ? " and takes " + rk : " and defends " + rk}`);
   const pieces = [[NAME(res.win), COL(res.win)], [" WINS " + hi + "-" + lo + " · ", 0xffffff], [res.practice ? "PRACTICE" : res.climbed ? "NOW " + rk : "DEFENDS " + rk, 0xffd000]];
-  const after = () => { const lp = ladderPieces(); scene = { kind: "banner", pieces: lp, dur: marqueePiecesMs(lp), next: startMatch }; };
   const alexLost = PLAYERS[res.lose].name === "Alex";
   if (alexLost) { log("ALEX LOST. Ice bath."); iceLoser = NAME(res.win); }
-  scene = { kind: "result", m, pieces, dur: 1200 + marqueePiecesMs(pieces), next: alexLost ? () => { scene = { kind: "icebath", dur: iceBathLen(), next: after }; } : after };
+  scene = { kind: "result", m, pieces, dur: 1200 + marqueePiecesMs(pieces), next: alexLost ? () => { scene = { kind: "icebath", dur: iceBathLen(), next: startMatch }; } : startMatch };
   renderTables();
 }
 

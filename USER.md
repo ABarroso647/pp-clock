@@ -3,13 +3,17 @@
 A self-contained Berry app for the **Ulanzi TC001** (32×8 LED matrix, ESP32) running
 **AWTRIX NG**. It plays an endless ping pong challenge ladder between the six of you and
 draws everything on the clock itself. Once installed, **it needs no Wi-Fi, internet, PC or
-server** — Wi-Fi is only used to set the clock up and to install/update scripts.
-
+server** — Wi-Fi is only used to reach the clock's web UI and to install/update scripts.
 Repo: https://github.com/ABarroso647/conte_clock
+
+> **Using our clock? Don't flash it.** A "Fresh install" erases Wi-Fi, settings and all
+> scripts including `pingpong`. No USB, flashing or install is needed to use the clock —
+> see **Section 2 (Wi-Fi)** and **Section 4 (sharing)**. Section 1 is only for a **separate,
+> brand-new/factory TC001** that is not already running AWTRIX NG.
 
 ---
 
-## 1. Fresh TC001: put AWTRIX NG on it (one-time, USB)
+## 1. Only for a separate brand-new/factory TC001 (do NOT run on the shared clock)
 
 You need a USB-C **data** cable (the charge-only cable in the box may not show up as a
 port) and a desktop browser **Chrome, Edge or Opera**.
@@ -33,20 +37,37 @@ port) and a desktop browser **Chrome, Edge or Opera**.
    - Reset: paperclip in the back reset hole.
    - Battery: 4400 mAh (~5 h); leave it on a 5 V USB-C charger for permanent use.
 
-## 2. Connect the clock to Wi-Fi
+## 2. Wi-Fi guide (using the clock / changing networks)
 
-1. After flashing, the display shows `AP MODE`. The clock opens a hotspot
-   `awtrixng-xxxxxx` (no password). If you set a hostname later, the hotspot uses that name.
-2. Join that hotspot on your phone/laptop, then open **http://192.168.4.1**
-   (this is the clock's temporary AP address, not its network IP).
-3. On the AWTRIX NG setup page: choose your **2.4 GHz** Wi-Fi (use **Scan**), enter the
-   password, optional hostname (e.g. `pp-clock`), **Save** → **Reboot now**.
-4. The clock joins your network and briefly shows its real IP (like `192.168.X.XX`) on the
-   display. You can also find it in the router's device list or at `http://<hostname>.local`.
-   - `AP MODE` again = wrong password or 5 GHz-only network; rejoin the hotspot and fix.
-   - Buttons/turning it off and on again can recover the setup hotspot if the display
-     looks stuck (`WiFi` scrolling + `192.168.4.1` is the *factory Ulanzi* screen — flash
-     AWTRIX NG first if you see that).
+**Normal use — the clock is already on your home Wi-Fi:**
+1. Join your phone/laptop to the **same Wi-Fi** as the clock (2.4 GHz or dual-band; the app
+   itself needs no internet, only the local network for the web UI).
+2. Open **`http://pp-clock.local`** or the clock's current LAN IP (e.g. `192.168.X.XX`).
+   - If `.local` doesn't resolve, check the router's device list for hostname `Pp-clock` or
+     power-cycle the clock — it shows its IP on the display for a few seconds at boot.
+   - You can optionally reserve that IP in your router so it doesn't change.
+
+**Clock shows `AP MODE` (new network/router, reset, or wrong Wi-Fi password):**
+1. The clock opened its setup hotspot — join it from a phone/laptop: `awtrixng-xxxxxx`
+   (or the hostname you gave it, e.g. `pp-clock`). It has no password.
+2. Open **`http://192.168.4.1`** — this is the clock's temporary setup address, *not* its
+   normal network IP.
+3. On the AWTRIX NG setup page: pick your **2.4 GHz** Wi-Fi with **Scan**, enter the
+   password, optional hostname `pp-clock`, **Save** → **Reboot now**.
+4. Rejoin your home Wi-Fi. The clock connects and briefly displays its real IP (like
+   `192.168.X.XX`). Open `http://pp-clock.local` or that IP.
+   - Still `AP MODE` = wrong password, 5 GHz-only network, or router off. Rejoin the hotspot
+     (the clock retries every 30 s while nobody is on the hotspot) and correct it.
+   - Moving to another house/network: same steps; the app needs no internet, only setup/web
+     UI need a 2.4 GHz network.
+
+**Factory-firmware look-alike:** if the display scrolls `WiFi` then `192.168.4.1`, that is the
+original Ulanzi firmware setup screen, not AWTRIX NG — don't configure it there; ask Adam.
+Do **not** flash the shared clock to fix it.
+
+**Buttons:** On/off manually = hold **Left + Right** (top outer buttons) ~3 s. Reset =
+paperclip in the back reset hole ~1 s. Battery = 4400 mAh (~5 h); leave it on a 5 V USB-C
+charger for permanent use.
 
 ## 3. Install the ping pong app
 
@@ -96,6 +117,9 @@ scripts/apps.sh status    # prints enabled apps + currentApp, fps, battery
   showing, OK is left to AWTRIX (so it does not get captured).
 
 The match is paused while an overlay shows and continues from the same point afterwards.
+Between matches the next match banner starts immediately — the ladder is **not** scrolled
+automatically; press **Left** to see standings. No fixed match order; win/loss totals are not
+persisted (rebooting/reinstalling resets the ladder) — see README "How it plays".
 
 ### Settings
 
@@ -108,7 +132,7 @@ Web UI → **Apps** → gear on the `pingpong` row:
 
 ### Updating the app
 
-AWTRIX NG keeps the old compiled script while uploading a replacement; for this ~32 KB
+AWTRIX NG keeps the old compiled script while uploading a replacement; for this ~27 KB
 script an in-place replace can return **HTTP 507 `not enough memory`**. To update:
 
 1. Delete the old script first: web UI **Scripts** → `pingpong` → delete, or
@@ -139,17 +163,14 @@ with:
 
 `.env` stays on the machine and is gitignored; the script contains no keys or credentials.
 
-### If Alex wants his own TC001
+### If Alex is using our clock
 
-1. Flash AWTRIX NG over USB (section 1) — needs a USB **data** cable and Chrome/Edge.
-2. Join the `awtrixng-xxxxxx` hotspot and set up **his** 2.4 GHz Wi-Fi (section 2). Wi-Fi is
-   only needed for this setup and for future web-UI management.
-3. Install `apps/pingpong.ax` via his clock's web UI (section 3).
-4. After that the app runs entirely on his clock — **no internet or Wi-Fi connection to
-   the server is required at runtime**. If his Wi-Fi goes down, the installed script still
-   has everything it needs locally; Wi-Fi is only for reaching the admin web UI/updating.
-5. To use *your* clock from his house would require a VPN into your LAN or router port
-   forwarding — AWTRIX is LAN-only out of the box and no port forwarding is configured.
+**Nothing to flash and nothing to install.** Flashing/Fresh install on this clock would erase
+Wi-Fi, settings and our `pingpong` script. He just joins the same home Wi-Fi as the clock
+(ask Adam or check the shared 1Password item for the network/password) and opens
+`http://pp-clock.local` (or its current IP) from a browser; the app plays on its own. The
+clock buttons work directly. Using it from his own house would require a VPN into our LAN —
+AWTRIX is LAN-only out of the box and no port forwarding is configured.
 
 ---
 
@@ -169,7 +190,7 @@ or shows the first differing pixel/frame.
 
 | Symptom | Fix |
 |---|---|
-| Display shows `WiFi` then `192.168.4.1`, page says "WiFi data saved…" | Factory Ulanzi firmware — flash AWTRIX NG over USB first (section 1). |
+| Display shows `WiFi` then `192.168.4.1`, page says "WiFi data saved…" | Factory Ulanzi firmware (not AWTRIX NG) — ask Adam; do not flash the shared clock. |
 | Continuous high-pitched beep after flashing, buttons dead | Still in bootloader: paperclip into back reset hole ~1 s; close flasher tab; unplug/replug USB. |
 | Flasher can't find port | Use a USB **data** cable; install CH340 driver; check Device Manager → Ports. |
 | `AP MODE` after Wi-Fi save | Wrong password or 5 GHz-only network; use a 2.4 GHz SSID and rejoin `awtrixng-xxxxxx`. |
