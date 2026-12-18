@@ -384,8 +384,8 @@ const ARCS = {
 };
 function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side view, left player hits from x=8
   const fromL = s.by === 0, X = q => fromL ? 8 + q * 15 : 23 - q * 15;
-  if (s.roll) {   // wall contact at p .30, lands far side at .70, then creeps forward and dies on the table
-    const y = spline(ARCS.roll, p), q = p < 0.7 ? p : 0.7 + (p - 0.7) * 0.35;
+  if (s.roll) {   // wall contact at p .30, lands far side at .70, then rolls all the way to the far white end of the table (col 22 / 9)
+    const y = spline(ARCS.roll, p), q = p < 0.7 ? p : 0.7 + (p - 0.7) * ((TABLE_R - 8) / 15 - 0.7) / 0.3;
     return [X(q), y];
   }
   let x = X(p), y = spline(ARCS[s.clip ? "clip" : s.edge ? "edge" : s.move] || ARCS.normal, p);
@@ -571,7 +571,7 @@ const DEMOS = [
   ["Chop (backspin, Alex)", "chop", { m: [0, 3], by: 0 }],
   ["Curve / spin (Alex)", "curve", { m: [0, 3], by: 0 }],
   ["Alex's patented snake", "snake", { m: [0, 3], by: 0 }],
-  ["Delayed return (waits low, scoops) — Alex", "delay", { m: [0, 3], by: 0 }],
+  ["Delayed return: Allen feeds, Alex waits low and scoops", "delay", { m: [0, 3], by: 0 }],
   ["Flat return off the wall", "wall", { m: [0, 3], by: 1 }],
   ["Off the wall, rolls dead: “roller!”", "wall", { m: [0, 3], by: 1, roll: true }],
   ["Serve", "serve", { m: [0, 3], by: 0 }],
@@ -589,15 +589,20 @@ function buildMoveDemos() {
   const box = document.getElementById("movegrid");
   box.innerHTML = DEMOS.map(([label]) => `<figure><canvas width="512" height="128"></canvas><figcaption>${label}</figcaption></figure>`).join("");
   const cvs = [...box.querySelectorAll("canvas")];
+  const SERVE_MOVES = ["serve", "wallserve", "fastserve", "chopserve", "curveserve"];
   moveDemos = DEMOS.map(([label, move, o], i) => {
-    const m = newMatch(o.m[0], o.m[1]), shot = { by: o.by, move, made: !o.fault, miss: o.fault ? "net" : null, clip: !!o.clip, edge: !!o.edge, roll: !!o.roll };
-    return { canvas: cvs[i], m, shot, dur: shotMs(shot) + 900, t0: performance.now() };
+    const m = newMatch(o.m[0], o.m[1]);
+    const shot = { by: o.by, move, made: !o.fault, miss: o.fault ? "net" : null, clip: !!o.clip, edge: !!o.edge, roll: !!o.roll };
+    // returns get a ball fed from the other player first, so you see the incoming shot and then who returns it
+    const feed = { by: 1 - o.by, move: "normal", made: true, miss: null, clip: false, edge: false, roll: false };
+    const shots = SERVE_MOVES.includes(move) ? [shot] : [feed, shot];
+    return { canvas: cvs[i], m, shots, dur: shots.reduce((t, s) => t + shotMs(s), 0) + 900, t0: performance.now() };
   });
 }
 function drawMoveDemos(now) {
   for (const d of moveDemos) {
-    const k = (now - d.t0) % d.dur;
-    if (k < shotMs(d.shot)) drawRally({ m: d.m, r: { winner: 1 - d.shot.by, shots: [d.shot] } }, k, now);
+    const total = d.shots.reduce((t, s) => t + shotMs(s), 0), k = (now - d.t0) % d.dur;
+    if (k < total) drawRally({ m: d.m, r: { winner: d.shots[d.shots.length - 1].by, shots: d.shots } }, k, now);
     else drawTable(d.m, now);
     render(d.canvas);
   }
