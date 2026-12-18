@@ -36,6 +36,8 @@
   .pc b { font-size:14px; } .pc .bar { height:6px; border-radius:3px; background:#2a313a; margin:2px 0 5px; }
   .pc .bar i { display:block; height:100%; border-radius:3px; }
   .muted { color:var(--muted); }
+  .sgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+  .sgrid figure { margin:0; } .sgrid canvas { border-radius:6px; } .sgrid figcaption { font-size:12px; color:var(--muted); margin-top:4px; }
 </style>
 </head>
 <body>
@@ -49,6 +51,10 @@
       <button id="bath">Show the ice bath</button>
       <button id="resume">Resume the sim</button>
       <label class="muted"><input type="checkbox" id="curly" checked> Curly Adam (back then)</label>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>All the moves, on a loop</h2>
+      <div class="sgrid" id="movegrid"></div>
     </div>
     <div class="card" style="margin-top:14px">
       <h2>Play-by-play</h2>
@@ -151,8 +157,8 @@ function spr(x, y, rows, o = {}) {
 // Adam ~60% vs Allen; Adrian a bit below Adam/Allen; Cameron last. "form" = per-match swing (Allen: huge).
 const PLAYERS = [
   { name: "Alex", colour: 0xffffff, cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006,
-    mv: { normal: .35, chop: .25, curve: .25, wall: .10, smash: .05 },
-    traits: "Trickster: chops and curves everything, and by far the best serve. Lost to Max twice all term.",
+    mv: { normal: .27, chop: .20, curve: .16, snake: .22, wall: .10, smash: .05 },
+    traits: "Trickster: chops, curves and his patented SNAKE shot, and by far the best serve. Lost to Max twice all term.",
     head: ["...hh...", "..hHHh..", ".HHSSHH.", "sSESSESs", ".SSSsSS.", ".SSWWSS.", "..SSSS..", ".TTTTTT."] },  // hair spiked up to a point in the middle, white tee
   { name: "Max", colour: 0xff9040, cons: 0.952, ret: 0.90, comp: 0.45, form: 0.008,
     mv: { normal: .60, chop: .15, curve: .05, wall: .10, smash: .10 },
@@ -176,13 +182,17 @@ const PLAYERS = [
     traits: "Bog standard, all black, last on the ladder. Has a puncher's chance.",
     head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
 ];
-const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 } };
+const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: { p: 0, e: 0.10 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, snake: { p: 0.12, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 } };
 const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
 // Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
 // Alex had by far the best serve, Max and Adam next; wall serves were huge for everyone.
 const SERVES = { Alex: [0.30, 0.55], Max: [0.20, 0.45], Adam: [0.20, 0.45], Allen: [0.10, 0.35], Adrian: [0.08, 0.30], Cameron: [0.06, 0.30] };
 const WALL_SERVE = 0.12;        // extra pressure a wall serve adds
+// Fast serves: the gamble behind the faults. Mostly Allen tried to blitz them, and faulted plenty doing it.
+const FAST_SERVE = { Alex: 0.08, Max: 0.08, Adam: 0.06, Allen: 0.22, Adrian: 0.06, Cameron: 0.06 };
+const FAST_SERVE_BITE = 0.10;   // extra pressure when a fast serve lands
 PLAYERS.forEach(p => [p.serve, p.wallServe] = SERVES[p.name]);
+PLAYERS.forEach(p => p.fastServe = FAST_SERVE[p.name]);
 let curlyAdam = true;   // back then Adam had curly hair; the toggle swaps his head
 const head = (i, x, y, t, o = {}) => spr(x, y, curlyAdam && PLAYERS[i].headThen ? PLAYERS[i].headThen : PLAYERS[i].head, { ...o, map: { ...(o.map || {}), ...((t + i * 977) % 4300 < 130 ? { E: "s" } : {}) } });
 
@@ -201,14 +211,23 @@ function pointCons(m, side) {
 function rally(m, server) {
   const shots = [], cons = [pointCons(m, 0), pointCons(m, 1)]; let by = server, inP = 0;
   for (let n = 0; n < 60; n++) {
-    const pl = PLAYERS[m.p[by]], move = n === 0 ? (Math.random() < pl.wallServe ? "wallserve" : "serve") : pickMove(pl.mv);
+    const pl = PLAYERS[m.p[by]];
+    let move;
+    if (n === 0) { const r = Math.random(); move = r < pl.wallServe ? "wallserve" : r < pl.wallServe + pl.fastServe ? "fastserve" : "serve"; }
+    else move = pickMove(pl.mv);
     const err = move === "smash" && pl.smashErr != null ? pl.smashErr : MOVES[move].e;
-    // serves almost always go in; every extra shot adds pressure (less for composed players) so rallies stay ping-pong length
-    const made = Math.random() < (n === 0 ? Math.min(0.99, cons[by] + 0.04) - err : cons[by] - err - inP * (1 - pl.ret) - n * RALLY_PRESSURE * (1 - pl.comp));
-    shots.push({ by, move, made, miss: made ? null : move === "smash" ? (Math.random() < 0.5 ? "net" : "long") : ["net", "long", "long"][Math.floor(Math.random() * 3)] });
+    // serves almost always go in (fast serves are the gamble); every extra shot adds pressure so rallies stay ping-pong length
+    const pMake = n === 0 ? Math.min(0.998, cons[by] + 0.06) - err : cons[by] - err - inP * (1 - pl.ret) - n * RALLY_PRESSURE * (1 - pl.comp);
+    let made = Math.random() < pMake, clip = false, miss = null;
+    if (!made) {
+      miss = move === "smash" ? (Math.random() < 0.5 ? "net" : "long") : ["net", "long", "long"][Math.floor(Math.random() * 3)];
+      // clipped the top of the net and it dribbled over: lucky, and you say "sorry"
+      if (n > 0 && miss === "net" && Math.random() < 0.06) { made = true; clip = true; miss = null; }
+    }
+    shots.push({ by, move, made, miss, clip });
     if (!made) return { winner: 1 - by, shots };
     // "bite": how much a player's shots hurt (Adam: steady, no killer shot)
-    inP = n === 0 ? pl.serve + (move === "wallserve" ? WALL_SERVE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
+    inP = n === 0 ? pl.serve + (move === "wallserve" ? WALL_SERVE : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
   }
   return { winner: by, shots };
 }
@@ -281,11 +300,13 @@ function endPoint(m, r) {
 }
 function callout(r) {
   const n = r.shots.length, last = r.shots[n - 1], prev = r.shots[n - 2];
-  if (last.move === "serve" || last.move === "wallserve") return "FAULT";
+  if (last.move === "serve" || last.move === "wallserve" || last.move === "fastserve") return "FAULT";
+  if (r.shots.some(s => s.clip)) return "SORRY!";   // nicked the net and it still went over
   if (n === 2) return prev.move === "wallserve" ? "WALL ACE" : "ACE!";
   if (n >= 12) return n + " HITS";
   if (last.move === "smash") return last.miss === "net" ? "NETTED" : "OUT!";
   if (prev && prev.move === "smash") return "SMASH!";
+  if (prev && prev.move === "snake") return "SNAKE!";
   if (prev && prev.move === "wall") return "WALL!";
   if (prev && prev.move === "curve") return "CURVED";
   if (prev && prev.move === "chop") return Math.random() < 0.5 ? "CHOP!" : null;
@@ -304,31 +325,41 @@ function endMatch(m) {
 
 // ── drawing each scene ──
 const TABLE_L = 9, TABLE_R = 22, NET = 15;
-const SHOT_MS = { serve: 800, wallserve: 950, normal: 650, chop: 820, curve: 720, wall: 820, smash: 330 };
+const SHOT_MS = { serve: 800, wallserve: 950, fastserve: 520, normal: 650, chop: 820, curve: 720, snake: 780, wall: 820, smash: 330 };
 const shotMs = s => SHOT_MS[s.move] * (s.made ? 1 : 1.1);
+function spline(pts, p) {   // smooth Catmull-Rom through [p, y] keyframes
+  const n = pts.length; let i = 0; while (i < n - 2 && p > pts[i + 1][0]) i++;
+  const u = (p - pts[i][0]) / (pts[i + 1][0] - pts[i][0]), g = j => pts[Math.max(0, Math.min(n - 1, j))][1];
+  const y0 = g(i - 1), y1 = g(i), y2 = g(i + 1), y3 = g(i + 2), u2 = u * u, u3 = u2 * u;
+  return 0.5 * ((2 * y1) + (-y0 + y2) * u + (2 * y0 - 5 * y1 + 4 * y2 - y3) * u2 + (-y0 + 3 * y1 - 3 * y2 + y3) * u3);
+}
+// Key heights (rows) for a shot flying left → right. Net sits at columns 15–16, rows 4–5; every arc is in rows 0–3
+// while crossing it (p 0.44–0.56) and only drops to the table (row 5) on the far side of its bounce. Only the two
+// wall shots touch row 0. (Tests verify all of this for every move.)
+const ARCS = {
+  normal:    [[0, 4], [0.28, 1.0], [0.50, 2.0], [0.72, 5], [1, 4.2]],
+  chop:      [[0, 4], [0.26, 2.4], [0.50, 2.4], [0.72, 5], [1, 4.2]],
+  curve:     [[0, 4], [0.22, 0.8], [0.42, 1.2], [0.56, 2.6], [0.72, 5], [1, 4.2]],   // floats, then dips late
+  snake:     [[0, 4], [0.12, 2.4], [0.56, 2.6], [0.72, 5], [1, 4.2]],               // plus the weave below
+  wall:      [[0, 4], [0.18, 1.2], [0.32, 0], [0.50, 2.4], [0.72, 5], [1, 4.2]],
+  wallserve: [[0, 4], [0.14, 5], [0.32, 0], [0.50, 2.4], [0.74, 5], [1, 4.2]],
+  serve:     [[0, 4], [0.13, 5], [0.33, 1.4], [0.50, 2.2], [0.72, 5], [1, 4.2]],
+  fastserve: [[0, 4], [0.12, 5], [0.30, 1.2], [0.50, 1.9], [0.66, 5], [1, 4.2]],
+  smash:     [[0, 1], [0.20, 0.7], [0.50, 1.8], [0.64, 5], [1, 4.2]],
+  clip:      [[0, 4], [0.30, 1.6], [0.50, 4.0], [0.62, 3.2], [0.74, 5], [1, 4.2]],    // nicks the net top and goes over
+};
 function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side view, left player hits from x=8
   const fromL = s.by === 0, X = q => fromL ? 8 + q * 15 : 23 - q * 15;
-  let x = X(p), y;
-  if (s.move === "smash") { y = p < 0.55 ? 1 + p / 0.55 * 4 : 5 - Math.sin(Math.PI * (p - 0.55) / 0.45) * 1.8; }   // hit high, dives steeply onto the table, kicks up
-  else if (s.move === "wall") { y = p < 0.4 ? 3 - p / 0.4 * 3 : p < 0.75 ? (p - 0.4) / 0.35 * 5 : 5 - Math.sin(Math.PI * (p - 0.75) / 0.5) * 2; }
-  else if (s.move === "wallserve") {   // bounces on the server's side, up off the wall, down onto the other side
-    y = p < 0.22 ? 3 + p / 0.22 * 2 : p < 0.48 ? 5 - (p - 0.22) / 0.26 * 5 : p < 0.78 ? (p - 0.48) / 0.3 * 5 : 5 - Math.sin(Math.PI * (p - 0.78) / 0.44) * 2;
-  }
-  else if (s.move === "serve") {   // bounces on the server's side, then the other side
-    const b1 = 0.3; y = p < b1 ? 3 + p / b1 * 2 : p < 0.75 ? 5 - Math.sin(Math.PI * (p - b1) / (0.75 - b1)) * 3.5 : 5 - Math.sin(Math.PI * (p - 0.75) / 0.5) * 2;
-  } else {
-    const peak = s.move === "chop" ? 2 : 3;
-    y = p < 0.7 ? 3 - Math.sin(Math.PI * p / 0.7) * peak + p / 0.7 * 2 : 5 - Math.sin(Math.PI * (p - 0.7) / 0.6) * 2;
-    if (s.move === "curve") y += Math.sin(p * 16) * 0.7;           // the swerve
-  }
+  let x = X(p), y = spline(ARCS[s.clip ? "clip" : s.move] || ARCS.normal, p);
+  if (s.move === "snake" && !s.clip) y = p < 0.6 ? Math.max(0.7, Math.min(3.3, y + Math.sin(p * 24) * 1.5 * Math.min(1, p / 0.1))) : y;   // the weave: up and down 3 times before the bounce
   if (!s.made) {   // misses: into the net, or long past the other end
-    if (s.miss === "net" && (fromL ? x >= NET - 1 : x <= NET + 2)) { x = fromL ? NET - 1 : NET + 2; y = Math.min(7, 4 + (p - 0.5) * 8); }
+    if (s.miss === "net" && (fromL ? x >= NET - 1 : x <= NET + 2)) { x = fromL ? NET - 1 : NET + 2; y = Math.min(7, 4 + Math.max(0, p - 0.5) * 10); }
     else if (s.miss !== "net" && p > 0.55) { x = X(p) + (fromL ? 1 : -1) * (p - 0.55) * 18; y = 1 + (p - 0.55) * 4; }
   }
   return [x, y];
 }
 function drawTable(m, t) {
-  for (let x = TABLE_L; x <= TABLE_R; x++) { pixel(x, 6, 0x0a3a90); pixel(x, 0, 0x6a2c00); }   // table, and the (orange) wall along the top
+  for (let x = TABLE_L; x <= TABLE_R; x++) { pixel(x, 6, 0x0a3a90); pixel(x, 0, 0xd25a00); }   // table, and the orange wall along the top
   pixel(TABLE_L, 6, 0xffffff); pixel(TABLE_R, 6, 0xffffff); pixel(NET, 4, PAL.w); pixel(NET, 5, PAL.w); pixel(NET + 1, 4, PAL.w); pixel(NET + 1, 5, PAL.w);
   pixel(11, 7, PAL.k); pixel(20, 7, PAL.k);
   head(m.p[0], 0, 0, t); head(m.p[1], 24, 0, t, { flipX: true });
@@ -353,13 +384,14 @@ function drawRally(sc, k, t) {
   paddle(0); paddle(1);
   if (!cur) return;
   const [x, y] = ballAt(cur, p);
-  if (cur.move === "smash") {   // two-step fiery trail behind the ball
-    const [x1, y1] = ballAt(cur, Math.max(0, p - 0.12)), [x2, y2] = ballAt(cur, Math.max(0, p - 0.24));
-    pixel(x2, y2, 0x502008); pixel(x1, y1, 0x9a3a10);
+  // dotted trails behind the trick shots show the shape of the flight (curve, snake, smash)
+  const TR = { smash: [[0.12, 0x9a3a10], [0.24, 0x502008]], curve: [[0.05, 0x7040a0], [0.10, 0x4a2880], [0.15, 0x2c1850]], snake: [[0.05, 0x30b050], [0.10, 0x1c7838], [0.15, 0x0e3c20]] };
+  for (const [dp, col] of TR[cur.move] || []) { const [tx, ty] = ballAt(cur, Math.max(0, p - dp)); pixel(tx, ty, col); }
+  if (((cur.move === "wall" || cur.move === "wallserve") && p > 0.29 && p < 0.37) || (cur.clip && Math.abs(p - 0.5) < 0.07)) {
+    pixel(x - 1, cur.clip ? 4 : 0, 0xffffff); pixel(x, cur.clip ? 4 : 0, 0xffffff); pixel(x + 1, cur.clip ? 4 : 0, 0xffffff);   // ball hits the wall / clips the net
   }
-  if ((cur.move === "wall" && p > 0.33 && p < 0.52) || (cur.move === "wallserve" && p > 0.42 && p < 0.56)) { pixel(x - 1, 0, 0xffffff); pixel(x, 0, 0xffffff); pixel(x + 1, 0, 0xffffff); }   // ball hits the wall
-  // ball colour says the shot: smash red-orange, chop icy blue (backspin), curve violet, the rest ping-pong orange
-  pixel(x, y, { smash: 0xff5020, chop: 0x80d0ff, curve: 0xc080ff }[cur.move] ?? 0xffa040);
+  // ball colour says the shot: smash red-orange, chop icy blue, curve violet, snake green, fast serve yellow
+  pixel(x, y, { smash: 0xff5020, chop: 0x80d0ff, curve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050 }[cur.move] ?? 0xffa040);
 }
 function drawScore(m, t) {
   drawTable(m, t);
@@ -438,12 +470,12 @@ function draw(t) {
 // ═════════════ render (LED look) ═════════════
 const cv = document.getElementById("led"), small = document.createElement("canvas");
 small.width = W; small.height = H; const sctx = small.getContext("2d"), img = sctx.createImageData(W, H);
-function render() {
-  const ctx = cv.getContext("2d"), cs = cv.width / W, gap = cs / 10;
+function render(c = cv) {
+  const ctx = c.getContext("2d"), cs = c.width / W, gap = cs / 10;
   for (let i = 0; i < W * H; i++) { const p = fb[i]; img.data[i * 4] = (p >> 16) & 255; img.data[i * 4 + 1] = (p >> 8) & 255; img.data[i * 4 + 2] = p & 255; img.data[i * 4 + 3] = 255; }
   sctx.putImageData(img, 0, 0);
-  ctx.fillStyle = "#040404"; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.filter = `blur(${cs / 2.3}px)`; ctx.globalAlpha = 0.9; ctx.drawImage(small, 0, 0, cv.width, cv.height); ctx.filter = "none"; ctx.globalAlpha = 1;
+  ctx.fillStyle = "#040404"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.filter = `blur(${cs / 2.3}px)`; ctx.globalAlpha = 0.9; ctx.drawImage(small, 0, 0, c.width, c.height); ctx.filter = "none"; ctx.globalAlpha = 1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const p = fb[y * W + x];
     ctx.fillStyle = p ? "#" + p.toString(16).padStart(6, "0") : "#151515";
@@ -464,13 +496,47 @@ function renderTables() {
     PLAYERS.map((p, i) => `<tr><th>${p.name}</th>${PLAYERS.map((_, j) => `<td>${i === j ? "·" : L.h2h[i][j] + L.h2h[j][i] ? L.h2h[i][j] + "-" + L.h2h[j][i] : ""}</td>`).join("")}</tr>`).join("");
 }
 function renderPlayers() {
-  const label = { normal: "flat", chop: "chop", curve: "curve", wall: "off the wall", smash: "smash" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", wall: "#ffffff", smash: "#ff5020" };
+  const label = { normal: "flat", chop: "chop", curve: "curve", snake: "snake", wall: "off the wall", smash: "smash" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", snake: "#50ff70", wall: "#d25a00", smash: "#ff5020" };
   document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · composure ${Math.round(p.comp * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
     <div>${p.traits}</div><div style="margin-top:6px">${Object.entries(p.mv).map(([k, v]) => `<div class="muted">${label[k]} ${Math.round(v * 100)}%</div><div class="bar"><i style="width:${v * 100}%;background:${mc[k]}"></i></div>`).join("")}</div></div>`).join("");
 }
 function fillSelects() {
   for (const id of ["nextA", "nextB"]) document.getElementById(id).innerHTML = PLAYERS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("");
   document.getElementById("nextB").value = "0"; document.getElementById("nextA").value = "1";
+}
+
+// ═════════════ move showcase: every shot on a loop ═════════════
+// Each tile replays one shot forever with the same drawRally() the game uses, so what you see is exactly what happens in play.
+const DEMOS = [
+  ["Flat shot", "normal", { m: [0, 3], by: 0 }],
+  ["Adam's backhand chop", "chop", { m: [2, 1], by: 0 }],
+  ["Chop (backspin)", "chop", { m: [0, 3], by: 1 }],
+  ["Curve / spin (Alex)", "curve", { m: [0, 3], by: 0 }],
+  ["Alex's patented snake", "snake", { m: [0, 3], by: 0 }],
+  ["Off the wall", "wall", { m: [0, 3], by: 1 }],
+  ["Serve", "serve", { m: [0, 3], by: 0 }],
+  ["Wall serve", "wallserve", { m: [0, 3], by: 0 }],
+  ["Fast serve (Allen's gamble: can fault)", "fastserve", { m: [3, 1], by: 0 }],
+  ["Smash", "smash", { m: [0, 3], by: 1 }],
+  ["Net clip, goes over: “sorry!”", "normal", { m: [0, 3], by: 0, clip: true }],
+];
+let moveDemos = [];
+function buildMoveDemos() {
+  const box = document.getElementById("movegrid");
+  box.innerHTML = DEMOS.map(([label]) => `<figure><canvas width="512" height="128"></canvas><figcaption>${label}</figcaption></figure>`).join("");
+  const cvs = [...box.querySelectorAll("canvas")];
+  moveDemos = DEMOS.map(([label, move, o], i) => {
+    const m = newMatch(o.m[0], o.m[1]), shot = { by: o.by, move, made: true, miss: null, clip: !!o.clip };
+    return { canvas: cvs[i], m, shot, dur: shotMs(shot) + 900, t0: performance.now() };
+  });
+}
+function drawMoveDemos(now) {
+  for (const d of moveDemos) {
+    const k = (now - d.t0) % d.dur;
+    if (k < shotMs(d.shot)) drawRally({ m: d.m, r: { winner: 1 - d.shot.by, shots: [d.shot] } }, k, now);
+    else drawTable(d.m, now);
+    render(d.canvas);
+  }
 }
 
 // ═════════════ main loop ═════════════
@@ -480,7 +546,9 @@ function frame(now) {
   if (!scene) startMatch();
   sceneT += dt;
   while (scene && sceneT >= scene.dur) { sceneT -= scene.dur; const n = scene.next; scene = null; n(); sceneT = 0; }
-  draw(now); render(); requestAnimationFrame(frame);
+  draw(now); render();
+  if (moveDemos.length) drawMoveDemos(now);
+  requestAnimationFrame(frame);
 }
 function playOut(m) {   // finish a match instantly, quietly
   while (!over(m)) { const r = rally(m, server(m)); m.s[r.winner]++; }
@@ -502,7 +570,7 @@ document.getElementById("queue").onclick = () => {   // a legal challenge (one p
   const ladder = legal(a) === b; L.queued = [a, b, !ladder]; log(`(queued: ${PLAYERS[a].name} vs ${PLAYERS[b].name}${ladder ? "" : " as practice: you can only challenge one place up"})`);
 };
 logEl = document.getElementById("log");
-newTerm(); fillSelects(); renderPlayers(); renderTables(); requestAnimationFrame(frame);
+newTerm(); fillSelects(); renderPlayers(); renderTables(); buildMoveDemos(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
