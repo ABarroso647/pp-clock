@@ -16,7 +16,7 @@ scripts/     deploy.sh: install, check compile errors, pin, dump the screen
 
 ## Prototype
 
-Open `prototype/display-prototype.html` in a browser. Flip variants with ← →; `?variant=A..E` is in the URL. "Live" mode calls the real API with a key you paste (kept in the tab only).
+Open `prototype/channel-ideas.html` in a browser: six channel-specific ideas with his pixel face (`?variant=1..6`), using the channel's real subs and videos. `prototype/display-prototype.html` is round 1 (generic dashboards, `?variant=A..E`). Flip with ← →. "Live" mode calls the real API with a key you paste (kept in the tab only).
 
 ## Deploy
 
