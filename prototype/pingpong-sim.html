@@ -392,7 +392,7 @@ const ARCS = {
   chop:      [[0, 4], [0.26, 2.4], [0.50, 2.4], [0.72, 5], [1, 4.2]],
   curve:     [[0, 4], [0.22, 0.8], [0.42, 1.2], [0.56, 2.6], [0.72, 5], [1, 4.2]],   // floats, then dips late
   snake:     [[0, 7.1], [0.18, 4.8], [0.34, 2.4], [0.50, 2.0], [0.60, 2.2], [0.72, 5], [1, 4.2]],   // flight after the wait (PRE_MS), scooped from below the table; weave added in ballAt
-  wall:      [[0, 4], [0.18, 1.2], [0.32, 0], [0.50, 2.4], [0.72, 5], [1, 4.2]],
+  wall:      [[0, 4], [0.18, 1.2], [0.32, 0], [0.44, 0.9], [0.62, 2.8], [0.78, 5], [1, 4.2]],   // presses into the wall, then springs off the crater
   wallserve: [[0, 4], [0.14, 5], [0.32, 0], [0.50, 2.4], [0.74, 5], [1, 4.2]],
   serve:     [[0, 4], [0.13, 5], [0.33, 1.4], [0.50, 2.2], [0.72, 5], [1, 4.2]],
   fastserve: [[0, 4], [0.12, 5], [0.30, 1.2], [0.50, 1.9], [0.66, 5], [1, 4.2]],
@@ -488,19 +488,26 @@ function drawRally(sc, k, t) {
   };
   paddle(0); paddle(1);
   if (!cur) return;
-  const [x, y] = ballAt(cur, p);
+  // wall impact: a slow, wide crater. The wall bows down around the ball, the ball rides into the dent,
+  // then the wall springs back over the rest of the shot. Rainbow-lit; envelope is smooth (no jumps).
+  const wallHit = (cur.move === "wall" || cur.move === "wallserve") && p > 0.27 && p < 0.95;
+  const hx = cur.by === 0 ? 13 : 18;
+  const env = p < 0.42 ? Math.sin(Math.PI / 2 * clamp((p - 0.27) / 0.15, 0, 1)) : Math.cos(Math.PI / 2 * clamp((p - 0.42) / 0.53, 0, 1));
+  let [x, y] = ballAt(cur, p);
+  if (wallHit) {   // the ball sinks into the crater while it presses on the wall, then springs back out
+    y += env * 2.4 * Math.exp(-((x - hx) * (x - hx)) / 16) * clamp(1 - (p - 0.32) / 0.2, 0, 1);
+  }
   // dotted trails behind the trick shots show the shape of the flight (curve, snake, smash)
   const TR = { smash: [[0.12, 0x9a3a10], [0.24, 0x502008]], curve: [[0.05, 0x7040a0], [0.10, 0x4a2880], [0.15, 0x2c1850]], snake: [[0.05, 0x30b050], [0.10, 0x1c7838], [0.15, 0x0e3c20]] };
   for (const [dp, col] of TR[cur.move] || []) { const [tx, ty] = ballAt(cur, Math.max(0, p - dp)); pixel(tx, ty, col); }
-  const wallHit = (cur.move === "wall" || cur.move === "wallserve") && p > 0.27 && p < 0.44;
-  if (wallHit) {   // wall impact: a smooth crater — the wall dips down at the contact point and springs back, rainbow-lit
-    const hx = cur.by === 0 ? 13 : 18, k = clamp((p - 0.27) / 0.17, 0, 1), dip = 2.3 * Math.sin(Math.PI * k);
-    for (let x = TABLE_L; x <= TABLE_R; x++) {
-      const dy = dip * Math.exp(-((x - hx) * (x - hx)) / 7);   // gaussian dent centred on the ball's contact column
-      pixel(x, 0, 0);                                           // clear the flat wall where it's pulled down
-      pixel(x, Math.round(dy), hsv((x - TABLE_L) * 20 + t * 1.2, 100, 100));
+  if (wallHit) {
+    const dip = 2.4 * env;
+    for (let x2 = TABLE_L; x2 <= TABLE_R; x2++) {
+      const dy = dip * Math.exp(-((x2 - hx) * (x2 - hx)) / 16);   // wide, round gaussian crater centred on the contact column
+      pixel(x2, 0, 0);
+      pixel(x2, Math.round(dy), hsv((x2 - TABLE_L) * 20 + t * 1.0, 100, 100));
     }
-    if (k < 0.4) { const cy = Math.round(dip); pixel(hx - 1, cy, 0xffffff); pixel(hx, cy, 0xffffff); pixel(hx + 1, cy, 0xffffff); pixel(hx, cy + 1, 0xffd6b0); }
+    if (p < 0.5) { const cy = Math.round(dip); pixel(hx - 1, cy, 0xffffff); pixel(hx, cy, 0xffffff); pixel(hx + 1, cy, 0xffffff); }
   }
   if (cur.clip && Math.abs(p - 0.5) < 0.07) { pixel(x - 1, 4, 0xffffff); pixel(x, 4, 0xffffff); pixel(x + 1, 4, 0xffffff); }   // clips the net top
   if (cur.edge && p > 0.84 && p < 0.95) { const ex = cur.by === 0 ? TABLE_R : TABLE_L; pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff); }   // clips the far table edge
