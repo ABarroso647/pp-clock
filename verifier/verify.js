@@ -267,7 +267,7 @@ for (const byFirst of [0, 1]) {
 // scores, deuce / advantage, server marker, heads blink
 {
   const pairs = [[0, 1], [2, 3], [4, 5]];
-  const defs = [[0, 0, 0], [0, 0, 1], [7, 4, 0], [10, 10, 0], [10, 10, 1], [11, 10, 0], [10, 11, 1], [11, 11, 0], [12, 10, 0]];
+  const defs = [[0, 0, 0], [0, 0, 1], [7, 4, 0], [10, 10, 0], [10, 10, 1], [11, 10, 0], [10, 11, 1], [11, 11, 0], [12, 10, 0], [20, 18, 0]];
   for (const pr of pairs) {
     for (let di = 0; di < defs.length; di++) {
       const d = defs[di];
@@ -281,7 +281,7 @@ for (const byFirst of [0, 1]) {
 // banners / marquee, all text glyphs, result scene
 {
   const bannerSets = [
-    ["all", [["ABCDEFGHIJKLM", 0xffffff], ["NOPQRSTUVWXYZ", 0xff8800], ["0123456789", 0x00ff00], [" .:!-#?~'", 0x888888], ["HITS", 0x00ffff]]],
+    ["all", [["ABCDEFGHIJKLM", 0xffffff], ["NOPQRSTUVWXYZ", 0xff8800], ["0123456789", 0x00ff00], [" .:!-#?~+'", 0x888888], ["HITS", 0x00ffff]]],
     ["practice", [["PRACTICE ~ ", 0x888888], ["ALEX", 0xffffff], [" VS ", 0x888888], ["ALLEN", 0xffd000]]],
     ["ladder", [["LADDER ", 0x888888], ["1 ", 0x666666], ["ALEX  ", 0xffffff], ["2 ", 0x666666], ["MAX  ", 0xff9040]]],
     ["short", [["HI", 0xffffff]]],

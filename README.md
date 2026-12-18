@@ -36,7 +36,7 @@ cable, no flashing and no install step.
 - People loop timing: faces bounce for 4 s, then battery (~1.5 s), then temperature (~1.5 s),
   repeating every 7 s until OK. Battery icon is green ≥50%, yellow 20–49%, red <20%; text shows
   e.g. `71%`. Temperature shows one decimal, e.g. `27.8°C` (read from the TC001's built-in
-  sensor inside the case, so it reads slightly warm). Both values refresh about once a second.
+  sensor inside the case, not a room thermometer — LEDs/ESP32/battery warm it, so it often reads ~30 °C+ even in a cooler room). Both values refresh about once a second.
 - Between matches the clock goes straight into the next match banner; the ladder standings
   aren't scrolled automatically — press **Left** whenever you want them.
 - Settings: web UI → **Apps** → gear on `pingpong` → `speed` (0.5–4, default 1) and `curly`
@@ -135,7 +135,7 @@ Compares `apps/pingpong.ax` against [`prototype/pingpong-sim.html`](prototype/pi
   config (first run clones/builds pinned `berry-lang/berry`) and AWTRIX drawing/sensor stubs
   that reject non-integer pixel coords;
 - runs the JS prototype in a Node `vm` with a minimal DOM stub and the same xorshift32 PRNG;
-- compares **613 full 32×8 framebuffers** (every move × both sides, clip/edge/roll/net/long-miss
+- compares **616 full 32×8 framebuffers** (every move × both sides, clip/edge/roll/net/long-miss
   variants, heads/paddles, scores/deuce/adv, banners/marquee, all call-outs, ice-bath phases,
   lineup panning, people/battery/temperature pages);
 - compares seeded frame-by-frame pixel hashes, scene kinds and final ladder state over

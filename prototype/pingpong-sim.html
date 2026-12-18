@@ -129,6 +129,7 @@ Object.assign(F, { " ": ["..", "..", "..", "..", ".."], ".": [".", ".", ".", "."
 F["~"] = F["·"];   // Berry string literal placeholder for the middle dot
 F["%"] = ["#.#", "..#", ".#.", "#..", "#.#"];
 F["^"] = ["##", "##", "..", "..", ".."];   // degree sign placeholder
+F["+"] = [".#.", ".#.", "###", ".#.", ".#."];
 const glyph = ch => F[ch] || F[ch.toUpperCase()] || F["?"];
 function text_width(s) { let w = 0; for (const ch of s) w += glyph(ch)[0].length + 1; return w; }
 const text_ink_width = s => Math.max(0, text_width(s) - 1);
@@ -518,8 +519,8 @@ function drawScore(m, t) {
   drawTable(m, t);
   rect_fill(TABLE_L, 0, TABLE_R - TABLE_L + 1, 6, 0);
   const a = String(m.s[0]), b = String(m.s[1]), sv = server(m);
-  text(centre(a, 8, 8), 5, a, COL(m.p[0])); text(centre(b, 16, 8), 5, b, COL(m.p[1]));
-  pixel(sv === 0 ? 8 : 23, 3, 0xffa040);   // the ball sits next to whoever serves next
+  text(centre(a, 8, 8), 5, a, COL(m.p[0])); text(16 + ((8 - text_ink_width(b) + 1) >> 1), 5, b, COL(m.p[1]));   // right score mirrors left around panel centre
+  pixel(sv === 0 ? 8 : 23, 5, 0xffa040);   // the ball sits next to whoever serves next (row 5, clear of 1/2-digit scores)
   if (m.s[0] >= 10 && m.s[1] >= 10 && !over(m)) {   // 10-10 and beyond: DEUCE / ADV <name> instead of the numbers
     clear();
     const lead = m.s[0] === m.s[1] ? -1 : m.s[0] > m.s[1] ? 0 : 1;
