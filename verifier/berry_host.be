@@ -192,7 +192,7 @@ for i : 0..ifr-1
 end
 print("L", "ice", _state_str(iapp))
 
-# button overlays: left=people stats/sensors (wraps), right=loops ladder, select returns to paused match
+# button overlays: left=ladder -> score breakdown (wraps), right=people faces/sensors (wraps), select returns to paused match
 _now = 2000
 store.reset()
 var bapp = factory()
@@ -200,33 +200,34 @@ bapp.draw()
 var k0 = bapp.sc["kind"]
 var rL = bapp.on_button("left")
 var oL = bapp.ov == nil ? "-" : bapp.ov["kind"]
-var bL = bapp.ov != nil ? bapp.ov["bs"] : "-"
-var tL = bapp.ov != nil ? bapp.ov["t"] : "-"
+var bdL = bapp.ov != nil ? bapp.ov["bd"] : -1
 _now = 2100
 bapp.draw()
 var kt1 = bapp.sc_t
-var stillL = bapp.ov != nil && bapp.ov["kind"] == "people"
-bapp.ov_t = 24990.0
+var stillL = bapp.ov != nil && bapp.ov["kind"] == "ladder"
+bapp.ov_t = bdL + 17990.0
 _now = 2120
 bapp.draw()
-var wrappedP = bapp.ov != nil && bapp.ov["kind"] == "people" && bapp.ov_t < 100.0
+var wrappedL = bapp.ov != nil && bapp.ov["kind"] == "ladder" && bapp.ov_t < 100.0
 var rS = bapp.on_button("select")
 var oS = bapp.ov == nil ? "-" : bapp.ov["kind"]
 var kt2 = bapp.sc_t
 var rR = bapp.on_button("right")
 var oR = bapp.ov == nil ? "-" : bapp.ov["kind"]
-var durR = bapp.ov != nil ? bapp.ov["dur"] : -1
+var bR = bapp.ov != nil ? bapp.ov["bs"] : "-"
+var tR = bapp.ov != nil ? bapp.ov["t"] : "-"
 _now = 2200
 bapp.draw()
 var kt3 = bapp.sc_t
-var stillR = bapp.ov != nil && bapp.ov["kind"] == "banner"
-_now = 2300 + int(durR)
+var stillR = bapp.ov != nil && bapp.ov["kind"] == "people"
+bapp.ov_t = 6990.0
+_now = 2220
 bapp.draw()
-var wrappedR = bapp.ov != nil && bapp.ov["kind"] == "banner" && bapp.ov_t < durR
+var wrappedP = bapp.ov != nil && bapp.ov["kind"] == "people" && bapp.ov_t < 100.0
 var rS2 = bapp.on_button("select")
 var oS2 = bapp.ov == nil ? "-" : bapp.ov["kind"]
 var kt4 = bapp.sc_t
 _now = _now + 100
 bapp.draw()
 var kt5 = bapp.sc_t > 0
-print("B", k0, rL, oL, bL, tL, kt1 == 0, stillL, wrappedP, rS, oS, kt2 == 0, rR, oR, kt3 == 0, stillR, wrappedR, rS2, oS2, kt4 == 0, kt5, bapp.sc["kind"])
+print("B", k0, rL, oL, bdL > 0, kt1 == 0, stillL, wrappedL, rS, oS, kt2 == 0, rR, oR, bR, tR, kt3 == 0, stillR, wrappedP, rS2, oS2, kt4 == 0, kt5, bapp.sc["kind"])

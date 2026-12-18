@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ping Pong Ladder — Stats Card Samples</title>
+<title>Ping Pong Ladder — Stats Breakdown Samples</title>
 <style>
   :root {
     --bg: #0a0d12;
@@ -73,8 +73,8 @@
 </head>
 <body>
 <main>
-  <h1>Ping Pong Ladder — revised stats cards</h1>
-  <p class="lead">Preview only (not pushed to the clock yet). Fixes from your feedback: <b>no green/red bar</b>, <b>no names flying across the screen</b>, compact <b>K</b> from 1,000, and <b>Left = people/stats, Right = ladder</b>.</p>
+  <h1>Ping Pong Ladder — stats breakdown samples</h1>
+  <p class="lead">Fixes from your feedback: <b>no green/red bar</b>, <b>no stats text flying across the screen</b>, compact <b>K</b> from 1,000, win% text 1px lower (centered), and the button flow: <b>Left = ladder in order → each person's breakdown</b>; <b>Right = people (current ladder order) → battery → temperature</b>.</p>
   <div>
     <span class="pill">32 × 8 LED layout</span>
     <span class="pill">static cards</span>
@@ -84,8 +84,8 @@
 
   <div class="layout" style="margin-top:16px">
     <section class="panel">
-      <h2 style="margin-top:0">Live preview — the stats part of the people loop</h2>
-      <p>This is what cycles after faces → battery → temperature when you press <b>Left</b>. Pick a sample set or step through cards.</p>
+      <h2 style="margin-top:0">Live preview — Left button breakdown cards</h2>
+      <p>On the clock, <b>Left</b> loops the leaderboard banner in rank order, then cycles these breakdown cards (win% then record per player, in current rank order), then repeats. Pick a sample set or step through cards.</p>
       <div class="screen-wrap">
         <canvas id="liveCanvas" width="768" height="192" aria-label="32 by 8 LED preview"></canvas>
       </div>
@@ -115,12 +115,12 @@
       <section class="panel">
         <h2 style="margin-top:0">Buttons on the clock</h2>
         <div class="btnmap">
-          <div class="good"><b>LEFT</b>People loop → faces → battery → temp → stats cards (in rank order)</div>
-          <div><b>RIGHT</b>Leaderboard banner (existing scrolling ladder)</div>
+          <div class="good"><b>LEFT</b>Leaderboard in rank order → each person's breakdown (win% card, then record card); loops</div>
+          <div><b>RIGHT</b>People loop → faces in current ladder order → battery → temperature; loops</div>
           <div><b>OK</b>Close overlay / resume paused match</div>
         </div>
         <div class="warn">
-          The only text that still scrolls is the <b>Right</b> leaderboard banner (unchanged). Stats cards are completely static.
+          The only text that scrolls is the <b>Left</b> leaderboard banner before the score breakdown. Breakdown cards are completely static. The <b>Right</b> people lineup also now shows players in the current ladder order.
         </div>
         <h3 style="margin-top:16px">Why 3-letter labels?</h3>
         <p>At this 5px pixel font, full <code>CAMERON 77%</code> is 42px wide — it cannot fit in 32px without scrolling or shrinking. These scoreboard labels always fit, even at <code>100%</code>:</p>
@@ -238,8 +238,8 @@ function text(px, x, y, s, c) {
 function drawWinCard(px, pi, wp) {
   const name = PLAYERS[pi].code, wn = inkWidth(name);
   const x = (32 - (wn + inkWidth(wp) + 4)) >> 1;
-  text(px, x, 5, name, PLAYERS[pi].colour);
-  text(px, x + wn + 4, 5, wp, 0xffd000);
+  text(px, x, 6, name, PLAYERS[pi].colour);
+  text(px, x + wn + 4, 6, wp, 0xffd000);
 }
 function drawRecCard(px, w, l) {
   const [ws, ls] = statRecStrs(w, l);

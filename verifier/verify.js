@@ -193,6 +193,7 @@ const jsShotMs = (s) => {
 
 // ── 3. Build the deterministic case list ──
 const render = [];
+const orderA = [0, 2, 1, 3, 4, 5];   // non-default ladder order to test lineup/stats follow the ladder
 const mkM = (a, b, s0, s1, first) => ({
   p: [a, b], s: [s0 || 0, s1 || 0], first: first || 0, cons: [0.95, 0.95], practice: false,
 });
@@ -327,7 +328,7 @@ for (const byFirst of [0, 1]) {
     addScene(`ice_${i}`, "icebath", {}, k, t, loser);
   }
   for (const t of [0, 400, 800, 1200, 1600, 2400, 3200, 5000, 10000]) {
-    addScene(`lineup_${t}`, "lineup", {}, 0, t);
+    addScene(`lineup_${t}`, "lineup", { lad: orderA }, 0, t);
   }
   const pbase = {
     lad: [0, 1, 2, 3, 4, 5], wins: [62, 45, 10, 30, 5, 1], loss: [18, 20, 4, 22, 8, 25],
@@ -341,44 +342,48 @@ for (const byFirst of [0, 1]) {
     { b: 71, bs: "71%", t: "27.8^C" },
     { b: 100, bs: "100%", t: "0.0^C" },
   ];
-  const peopleKs = [0, 1500, 3999, 4000, 4700, 5499, 5500, 6300, 7000];
+  const peopleKs = [0, 1500, 3999, 4000, 4700, 5499, 5500, 6300, 6999, 7000];
   for (let pi = 0; pi < peopleVals.length; pi++) {
     for (let ki = 0; ki < peopleKs.length; ki++) {
       const v = peopleVals[pi], k = peopleKs[ki];
-      addScene(`people_${pi}_${ki}`, "people", Object.assign({ b: v.b, bs: v.bs, t: v.t }, pbase), k, 1000 + ki * 733);
+      addScene(`people_${pi}_${ki}`, "people", { b: v.b, bs: v.bs, t: v.t, lad: orderA }, k, 1000 + ki * 733);
     }
   }
   // stats carousel: rank order, win% + bar, record, 10k scrolling, zero-game fallback, cycle wrap
-  const statsKs = [7000, 7600, 8499, 8500, 9200, 9999, 10000, 11000, 11500, 12345, 13000, 14500, 16000, 17500, 19000, 20500, 22000, 23500, 24999, 25000, 25700, 26500, 26999];
+  const statsKs = [0, 700, 1499, 1500, 2200, 2999, 3000, 4500, 6000, 7500, 9000, 10500, 12000, 13500, 15000, 16500, 17999];
   for (let i = 0; i < statsKs.length; i++) {
-    addScene(`people_stats_${i}`, "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pbase), statsKs[i], 1000 + i * 37);
+    addScene(`stats_${i}`, "ladder", Object.assign({ bd: 0 }, pbase), statsKs[i], 1000 + i * 37);
   }
   const pwide = {
     lad: [0, 1, 2, 3, 4, 5], wins: [999, 1000, 1234, 10000, 123456, 1000000], loss: [999, 0, 9999, 9999, 999999, 1000000],
     wps: ["50%", "100%", "10%", "50%", "10%", "50%"],
     wss: ["999W", "1.0K", "1.2K", "10K", "123K", "1M"], lss: ["999L", "0", "9.9K", "9.9K", "999K", "1M"],
   };
-  for (const k of [7000, 8500, 10000, 11500, 13000, 14500, 16000, 17500, 19000, 20500, 22000, 23500, 25000]) {
-    addScene(`people_wide_${k}`, "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pwide), k, 1000 + k);
+  for (const k of [0, 1500, 3000, 4500, 6000, 7500, 9000, 10500, 12000, 13500, 15000, 16500, 17999]) {
+    addScene(`stats_wide_${k}`, "ladder", Object.assign({ bd: 0 }, pwide), k, 1000 + k);
   }
   const pzero = {
     lad: [0, 1, 2, 3, 4, 5], wins: [0, 0, 0, 0, 0, 0], loss: [0, 0, 0, 0, 0, 0],
     wps: ["--", "--", "--", "--", "--", "--"],
     wss: ["0W", "0W", "0W", "0W", "0W", "0W"], lss: ["0L", "0L", "0L", "0L", "0L", "0L"],
   };
-  for (const k of [7000, 7200, 8500, 9200]) {
-    addScene(`people_zero_${k}`, "people", Object.assign({ b: 0, bs: "0%", t: "--" }, pzero), k, 1000 + k);
+  for (const k of [0, 700, 1500, 2200]) {
+    addScene(`stats_zero_${k}`, "ladder", Object.assign({ bd: 0 }, pzero), k, 1000 + k);
+  }
+  const ladderPieces = [["LADDER ", 0x888888], ["1 ", 0x666666], ["ALEX  ", 0xffffff], ["2 ", 0x666666], ["ADM  ", 0x5a8cff]];
+  for (const k of [0, 2500, 4999, 5000, 6500]) {
+    addScene(`ladder_banner_${k}`, "ladder", Object.assign({ bd: 5000, pieces: ladderPieces }, pbase), k, 1000 + k);
   }
   // one-year uptime: same pixels at t = 31,536,000,000 ms without float-precision drift
   const YEAR_MS = 31536000000;
   for (const t of [YEAR_MS, YEAR_MS + 1234]) {
-    addScene(`long_lineup_${t}`, "lineup", {}, 0, t);
-    addScene(`long_people_${t}`, "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pbase), 1000, t);
+    addScene(`long_lineup_${t}`, "lineup", { lad: orderA }, 0, t);
+    addScene(`long_people_${t}`, "people", { b: 71, bs: "71%", t: "27.8^C", lad: orderA }, 1000, t);
     addScene(`long_score_${t}`, "score", { m: mkM(0, 2, 3, 5, 0) }, 0, t);
   }
   addScene("long_wall_hue", "rally", { m: pairMain, r: { winner: 0, shots: [mkShot(0, "wall")] } }, Math.round(jsShotMs(mkShot(0, "wall")) * 4 / 12), YEAR_MS + 777);
   addScene("long_ice", "icebath", {}, 6000, YEAR_MS + 555, "MAX");
-  addScene("long_people_stats", "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pwide), 8500, YEAR_MS);
+  addScene("long_stats", "ladder", Object.assign({ bd: 0 }, pwide), 1500, YEAR_MS);
 }
 
 const engineCfg = [
@@ -517,8 +522,8 @@ else console.log("ok  compact count formatting: exact <1000, K from 1000, M from
   compareFrames("ice", iceCfg, jsRes);
 }
 
-if (berryButtons === "B banner true people 71% 27.8^C true true true true - true true banner true true true true - true true banner") {
-  console.log("ok  button overlays: left=people/stats (cycle wrap), right=ladder banner, select=returns, match paused");
+if (berryButtons === "B banner true ladder true true true true true - true true people 71% 27.8^C true true true true - true true banner") {
+  console.log("ok  button overlays: left=ladder+stats breakdown (cycle wrap), right=people/sensors (cycle wrap), select=returns, match paused");
 } else {
   failures++;
   console.error("MISMATCH buttons: " + berryButtons);

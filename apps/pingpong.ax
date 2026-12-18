@@ -119,6 +119,31 @@ self.lss[i]=str(ll)+"L"
 end
 end
 end
+def card(scn,sh)
+var slot=int(sh/1500.0)
+var r=slot/2
+var pg=slot%2
+var pi=scn["lad"][r]
+if pg==0
+var nm=self.snames[pi]
+var wp=scn["wps"][pi]
+var wsa=self.tw(nm)
+var sx=(32-(wsa+self.tw(wp)+4))>>1
+self.text(sx,6,nm,self.players[pi][1])
+self.text(sx+wsa+4,6,wp,0xffd000)
+else
+var ws=scn["wss"][pi]
+var ls=scn["lss"][pi]
+var wsa=self.tw(ws)
+var wsb=self.tw(ls)
+var gp=4
+if wsa+wsb+gp>32 gp=32-wsa-wsb end
+if gp<0 gp=0 end
+var sx=(32-(wsa+wsb+gp))>>1
+self.text(sx,6,ws,0x30e050)
+self.text(sx+wsa+gp,6,ls,0xff3020)
+end
+end
 def pc(k)
 var aa=self.callouts[k]
 return aa[int(self.rand()*size(aa))]
@@ -590,17 +615,18 @@ def on_button(btn)
 if btn=="left"
 self.loop()
 self.st()
-self.ov={"kind":"people","b":self.bat,"bs":self.bats,"t":self.tmp,"lad":self.ladder,"wins":self.wins,"loss":self.losses,"wps":self.wps,"wss":self.wss,"lss":self.lss}
-self.ov_t=0.0
-return true
-elif btn=="right"
 var out=[["LADDER ",0x888888]]
 for r:0..5
 var pl=self.ladder[r]
 out.push([str(r+1)+" ",0x666666])
 out.push([self.players[pl][0]+"  ",self.players[pl][1]])
 end
-self.ov={"kind":"banner","pieces":out,"dur":self.mms(out)}
+self.ov={"kind":"ladder","pieces":out,"bd":self.mms(out),"lad":self.ladder,"wps":self.wps,"wss":self.wss,"lss":self.lss}
+self.ov_t=0.0
+return true
+elif btn=="right"
+self.loop()
+self.ov={"kind":"people","b":self.bat,"bs":self.bats,"t":self.tmp,"lad":self.ladder}
 self.ov_t=0.0
 return true
 elif btn=="select"
@@ -625,8 +651,11 @@ var od=self.ov["dur"]
 if od>0&&self.ov_t>=od
 self.ov_t=self.ov_t%od
 end
-elif self.ov["kind"]=="people"&&self.ov_t>=25000.0
-self.ov_t=self.ov_t%25000.0
+elif self.ov["kind"]=="people"
+if self.ov_t>=7000.0 self.ov_t=self.ov_t%7000.0 end
+elif self.ov["kind"]=="ladder"
+var lc=self.ov["bd"]+18000.0
+if self.ov_t>=lc self.ov_t=self.ov_t%lc end
 end
 else
 if self.sc==nil self.step(nil)end
@@ -671,13 +700,22 @@ self.text((32-self.tw(s))>>1,6,s,scn["c"])
 elif kind=="lineup"
 var wd=53
 var x0=-self.rnd((math.sin((t%10053)/1600.0)*0.5+0.5)*(wd-32))
-for i:0..5 self.head(i,x0+i*9,0,t,0,0,"")end
+var ll=scn.find("lad",self.ladder)
+for r:0..5 self.head(ll[r],x0+r*9,0,t,0,0,"")end
+elif kind=="ladder"
+if k<scn["bd"]
+pieces=scn["pieces"]
+mk=k
+else
+self.card(scn,k-scn["bd"])
+end
 elif kind=="people"
-var ph=k%25000.0
+var ph=k%7000.0
 if ph<4000.0
 var wd2=53
 var px0=-self.rnd((math.sin((t%10053)/1600.0)*0.5+0.5)*(wd2-32))
-for i:0..5 self.head(i,px0+i*9,0,t,0,0,"")end
+var ll=scn.find("lad",self.ladder)
+for r:0..5 self.head(ll[r],px0+r*9,0,t,0,0,"")end
 elif ph<5500.0
 var bp=int(scn["b"])
 if bp<0 bp=0 end
@@ -701,7 +739,7 @@ for j:0..fw-1
 for y:2..4 pixel(bx+1+j,y,bc)end
 end
 self.text(bx+12,6,btx,0xffffff)
-elif ph<7000.0
+else
 var tt=scn["t"]
 var twt=self.tw(tt)
 var tx=(32-(4+twt))>>1
@@ -713,30 +751,6 @@ pixel(tx+x2,4,0xff3020)
 pixel(tx+x2,5,0xff3020)
 end
 self.text(tx+4,6,tt,0xffffff)
-else
-var slot=int((ph-7000.0)/1500.0)
-var r=slot/2
-var pg=slot%2
-var pi=scn["lad"][r]
-if pg==0
-var nm=self.snames[pi]
-var wp=scn["wps"][pi]
-var wsa=self.tw(nm)
-var sx=(32-(wsa+self.tw(wp)+4))>>1
-self.text(sx,5,nm,self.players[pi][1])
-self.text(sx+wsa+4,5,wp,0xffd000)
-else
-var ws=scn["wss"][pi]
-var ls=scn["lss"][pi]
-var wsa=self.tw(ws)
-var wsb=self.tw(ls)
-var gp=4
-if wsa+wsb+gp>32 gp=32-wsa-wsb end
-if gp<0 gp=0 end
-var sx=(32-(wsa+wsb+gp))>>1
-self.text(sx,6,ws,0x30e050)
-self.text(sx+wsa+gp,6,ls,0xff3020)
-end
 end
 elif kind=="icebath"
 if k>11300

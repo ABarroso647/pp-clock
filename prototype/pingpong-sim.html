@@ -581,9 +581,9 @@ function drawIceBath(k, t) {
 }
 const mixc = (a, b, k) => rgb(rr(((a >> 16) & 255) * (1 - k) + ((b >> 16) & 255) * k), rr(((a >> 8) & 255) * (1 - k) + ((b >> 8) & 255) * k), rr((a & 255) * (1 - k) + (b & 255) * k));
 const tick = (t, ms) => Math.floor(t / ms) % 2 === 1;
-function drawLineup(t) {   // everyone side by side, panning when they don't fit
+function drawLineup(t, lad = L.ladder) {   // everyone side by side in current ladder order, panning when they don't fit
   const tp = t % 10053, gap = 1, w = PLAYERS.length * 8 + (PLAYERS.length - 1) * gap, x0 = w <= 32 ? (32 - w) >> 1 : -rr((Math.sin(tp / 1600) * 0.5 + 0.5) * (w - 32));
-  PLAYERS.forEach((_, i) => head(i, x0 + i * (8 + gap), 0, t));
+  lad.forEach((p, r) => head(p, x0 + r * (8 + gap), 0, t));
 }
 function drawBatteryPage(b, bs) {
   b = clamp(Math.round(b), 0, 100);
@@ -602,25 +602,29 @@ function drawTempPage(ts) {
   for (let x = 0; x < 3; x++) { pixel(tx + x, 4, 0xff3020); pixel(tx + x, 5, 0xff3020); }
   text(tx + 4, 6, ts, 0xffffff);
 }
-const PEOPLE_CYCLE = 25000, STATS_START = 7000, STATS_CARD = 1500;
+const PEOPLE_CYCLE = 7000, LADDER_STATS_MS = 18000, STATS_CARD = 1500;
 function drawPeople(sc, k, t) {
   const ph = k % PEOPLE_CYCLE;
-  if (ph < 4000) drawLineup(t);
+  if (ph < 4000) drawLineup(t, sc.lad || L.ladder);
   else if (ph < 5500) drawBatteryPage(sc.b, sc.bs);
-  else if (ph < STATS_START) drawTempPage(sc.t);
-  else {
-    const slot = Math.floor((ph - STATS_START) / STATS_CARD), r = Math.floor(slot / 2), pg = slot % 2, pi = sc.lad[r];
-    if (pg === 0) {
-      const name = STAT_NAMES[pi], wp = sc.wps[pi], wn = text_ink_width(name);
-      const x = (32 - (wn + text_ink_width(wp) + 4)) >> 1;
-      text(x, 5, name, COL(pi)); text(x + wn + 4, 5, wp, 0xffd000);
-    } else {
-      const ws = sc.wss[pi], ls = sc.lss[pi], wa = text_ink_width(ws), wb = text_ink_width(ls);
-      let gp = 4; if (wa + wb + gp > 32) gp = 32 - wa - wb; if (gp < 0) gp = 0;
-      const x = (32 - (wa + wb + gp)) >> 1;
-      text(x, 6, ws, 0x30e050); text(x + wa + gp, 6, ls, 0xff3020);
-    }
+  else drawTempPage(sc.t);
+}
+function drawStatsCard(sc, sh) {
+  const slot = Math.floor(sh / STATS_CARD), r = Math.floor(slot / 2), pg = slot % 2, pi = sc.lad[r];
+  if (pg === 0) {
+    const name = STAT_NAMES[pi], wp = sc.wps[pi], wn = text_ink_width(name);
+    const x = (32 - (wn + text_ink_width(wp) + 4)) >> 1;
+    text(x, 6, name, COL(pi)); text(x + wn + 4, 6, wp, 0xffd000);
+  } else {
+    const ws = sc.wss[pi], ls = sc.lss[pi], wa = text_ink_width(ws), wb = text_ink_width(ls);
+    let gp = 4; if (wa + wb + gp > 32) gp = 32 - wa - wb; if (gp < 0) gp = 0;
+    const x = (32 - (wa + wb + gp)) >> 1;
+    text(x, 6, ws, 0x30e050); text(x + wa + gp, 6, ls, 0xff3020);
   }
+}
+function drawLadder(sc, k, t) {
+  if (k < sc.bd) marquee(sc.pieces, k);
+  else drawStatsCard(sc, k - sc.bd);
 }
 function draw(t) {
   clear();
@@ -632,7 +636,8 @@ function draw(t) {
   else if (scene.kind === "call") text(centre(scene.s), 6, scene.s, scene.c);
   else if (scene.kind === "result") { if (k < 1200) { drawScore(scene.m, t); } else marquee(scene.pieces, k - 1200); }
   else if (scene.kind === "icebath") drawIceBath(k, t);
-  else if (scene.kind === "lineup") drawLineup(t);
+  else if (scene.kind === "lineup") drawLineup(t, scene.lad || L.ladder);
+  else if (scene.kind === "ladder") drawLadder(scene, k, t);
   else if (scene.kind === "people") drawPeople(scene, k, t);
 }
 
