@@ -391,8 +391,10 @@ const ARCS = {
 };
 function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side view, left player hits from x=8
   const fromL = s.by === 0, X = q => fromL ? 8 + q * 15 : 23 - q * 15;
-  if (s.roll) {   // wall contact at p .30, lands far side at .70, then rolls all the way to the far white end of the table (col 22 / 9)
-    const y = spline(ARCS.roll, p), q = p < 0.7 ? p : 0.7 + (p - 0.7) * ((TABLE_R - 8) / 15 - 0.7) / 0.3;
+  if (s.roll) {   // wall contact at p .30, lands far side at .70, rolls to the far white end (p .86), then rolls OFF the table and drops
+    const qEnd = (TABLE_R - 8) / 15;
+    const q = p < 0.7 ? p : p < 0.86 ? 0.7 + (p - 0.7) * (qEnd - 0.7) / 0.16 : qEnd + (p - 0.86) / 0.14 * (1 - qEnd);
+    const y = p < 0.86 ? spline(ARCS.roll, p) : 5 + (p - 0.86) / 0.14 * 3.5;
     return [X(q), y];
   }
   // The delayed return and Alex's snake begin with a wait: the ball hangs just off the end of the table while
@@ -687,9 +689,10 @@ function runTests() {
       `rows ${minY}..${maxY}` + (badNet ? ` net-hit:${badNet}` : "") + (badRow0 ? ` wall-row:${badRow0}` : ""));
   }
   // special outcomes
+  const rollEdge = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 0.86));
   const rollEnd = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 1));
-  ok("roller ends at the far white end of the table", Math.round(rollEnd[0][0]) === TABLE_R && Math.round(rollEnd[1][0]) === TABLE_L && Math.round(rollEnd[0][1]) === 5,
-    `ends x=${Math.round(rollEnd[0][0])} / x=${Math.round(rollEnd[1][0])} (white ends ${TABLE_R} / ${TABLE_L})`);
+  ok("roller reaches the far white end, then rolls off the table and drops", Math.round(rollEdge[0][0]) === TABLE_R && Math.round(rollEdge[1][0]) === TABLE_L && Math.round(rollEdge[0][1]) === 5 && rollEnd[0][1] > 7 && rollEnd[1][1] > 7 && rollEnd[0][0] > TABLE_R && rollEnd[1][0] < TABLE_L,
+    `at white end x=${Math.round(rollEdge[0][0])}/${Math.round(rollEdge[1][0])}; ends (${rollEnd[0][0].toFixed(1)}, ${rollEnd[0][1].toFixed(1)})`);
   const clipMid = ballAt({ by: 0, move: "normal", made: true, miss: null, clip: true }, 0.5);
   ok("net clip touches the net top at the net", Math.round(clipMid[1]) === 4 && Math.round(clipMid[0]) >= NET && Math.round(clipMid[0]) <= NET + 1, `(${clipMid[0].toFixed(1)}, ${clipMid[1].toFixed(1)})`);
   const edgeEnd = ballAt({ by: 0, move: "normal", made: true, miss: null, edge: true }, 1);
