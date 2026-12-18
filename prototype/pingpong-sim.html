@@ -273,7 +273,8 @@ function rally(m, server) {
   return { winner: by, shots };
 }
 function newMatch(a, b) {
-  return { p: [a, b], s: [0, 0], first: Math.random() < 0.5 ? 0 : 1, cons: [a, b].map(i => PLAYERS[i].cons + gauss() * PLAYERS[i].form), done: false };
+  const swp = Math.random() < 0.5, p = swp ? [b, a] : [a, b];
+  return { p, s: [0, 0], first: swp ? 1 : 0, cons: p.map(i => PLAYERS[i].cons + gauss() * PLAYERS[i].form), done: false, ch: a, df: b };
 }
 const server = m => (Math.floor((m.s[0] + m.s[1]) / 2) % 2) ? 1 - m.first : m.first;   // two serves each, deuce included
 const over = m => (m.s[0] >= 11 || m.s[1] >= 11) && Math.abs(m.s[0] - m.s[1]) >= 2;
@@ -301,7 +302,7 @@ function chooseChallenge() {
   return [pool[0][0], legal(pool[0][0]), false];
 }
 function settle(m) {   // a winning challenger swaps places with the one above; practice changes nothing on the ladder
-  const [ch, def] = m.p, win = m.s[0] > m.s[1] ? ch : def, lose = win === ch ? def : ch;
+  const ch = m.ch, def = m.df, win = m.s[0] > m.s[1] ? ch : def, lose = win === ch ? def : ch;
   L.rec[win].w++; L.rec[lose].l++; L.h2h[win][lose]++; L.matches++; L.played[win]++; L.played[lose]++;
   if (PLAYERS[lose].name === "Alex") L.alexLosses++;
   if (m.practice) return { win, lose, climbed: false, practice: true };
@@ -593,11 +594,30 @@ function drawTempPage(ts) {
   for (let x = 0; x < 3; x++) { pixel(tx + x, 4, 0xff3020); pixel(tx + x, 5, 0xff3020); }
   text(tx + 4, 6, ts, 0xffffff);
 }
+const PEOPLE_CYCLE = 25000, STATS_START = 7000, STATS_CARD = 1500;
 function drawPeople(sc, k, t) {
-  const ph = k % 7000;
+  const ph = k % PEOPLE_CYCLE;
   if (ph < 4000) drawLineup(t);
   else if (ph < 5500) drawBatteryPage(sc.b, sc.bs);
-  else drawTempPage(sc.t);
+  else if (ph < STATS_START) drawTempPage(sc.t);
+  else {
+    const sh = ph - STATS_START, slot = Math.floor(sh / STATS_CARD), r = Math.floor(slot / 2), pg = slot % 2, pi = sc.lad[r];
+    const age = sh - slot * STATS_CARD;
+    if (pg === 0) {
+      const name = NAME(pi), wp = sc.wps[pi], twf = text_ink_width(name) + text_ink_width(wp) + 4;
+      const x = twf > 32 ? 32 - Math.floor(age / 16) : (32 - twf) >> 1;
+      text(x, 5, name, COL(pi)); text(x + text_ink_width(name) + 4, 5, wp, 0xffd000);
+      const w = sc.wins[pi], l = sc.loss[pi], tot = w + l;
+      if (tot > 0) {
+        let gw = Math.floor((w * 28 + Math.floor(tot / 2)) / tot); gw = Math.max(0, Math.min(28, gw));
+        rect_fill(2, 6, gw, 2, 0x30e050); rect_fill(2 + gw, 6, 28 - gw, 2, 0xff3020);
+      }
+    } else {
+      const ws = sc.wss[pi], ls = sc.lss[pi], twf = text_ink_width(ws) + text_ink_width(ls) + 4;
+      const x = twf > 32 ? 32 - Math.floor(age / 16) : (32 - twf) >> 1;
+      text(x, 6, ws, 0x30e050); text(x + text_ink_width(ws) + 4, 6, ls, 0xff3020);
+    }
+  }
 }
 function draw(t) {
   clear();
@@ -635,7 +655,7 @@ function renderTables() {
   const live = scene && scene.m ? scene.m.p : [];
   document.getElementById("ladder").innerHTML = "<tr><th>#</th><th>Player</th><th>W-L</th><th>Win %</th><th>Played</th></tr>" + L.ladder.map((p, r) => {
     const { w, l } = L.rec[p];
-    return `<tr class="${live.includes(p) ? "live" : ""}"><td>${r + 1}</td><td>${sw(PLAYERS[p].colour)}${PLAYERS[p].name}</td><td>${w}-${l}</td><td>${w + l ? Math.round(100 * w / (w + l)) + "%" : "–"}</td><td>${L.played[p]}</td></tr>`;
+    return `<tr class="${live.includes(p) ? "live" : ""}"><td>${r + 1}</td><td>${sw(PLAYERS[p].colour)}${PLAYERS[p].name}</td><td>${w}-${l}</td><td>${w + l ? Math.floor(100 * w / (w + l)) + "%" : "–"}</td><td>${L.played[p]}</td></tr>`;
   }).join("");
   document.getElementById("term").textContent = `${L.matches} matches this term (practice included) · Alex has lost ${L.alexLosses} (${L.alexLosses} ice bath${L.alexLosses === 1 ? "" : "s"})` + (L.block ? ` · ${PLAYERS[L.block.a].name} can't challenge ${PLAYERS[L.block.b].name} next` : "");
   document.getElementById("h2h").innerHTML = "<tr><th></th>" + PLAYERS.map(p => `<th>${p.name.slice(0, 3)}</th>`).join("") + "</tr>" +
@@ -680,7 +700,7 @@ function buildMoveDemos() {
   const cvs = [...box.querySelectorAll("canvas")];
   const SERVE_MOVES = ["serve", "wallserve", "fastserve", "chopserve", "curveserve"];
   moveDemos = DEMOS.map(([label, move, o], i) => {
-    const m = newMatch(o.m[0], o.m[1]);
+    const m = newMatch(o.m[0], o.m[1]); m.p = [o.m[0], o.m[1]];
     const shot = { by: o.by, move, made: !o.fault, miss: o.fault ? "net" : null, clip: !!o.clip, edge: !!o.edge, roll: !!o.roll };
     // returns get a ball fed from the other player first, so you see the incoming shot and then who returns it
     const feed = { by: 1 - o.by, move: "normal", made: true, miss: null, clip: false, edge: false, roll: false };
@@ -834,6 +854,10 @@ function runTests() {
   ok("Adrian & Cameron never use the wall (serve or return)", !PLAYERS[4].wallServe && !PLAYERS[5].wallServe && !PLAYERS[4].mv.wall && !PLAYERS[5].mv.wall);
   ok("Allen has no chop / backspin shot", !PLAYERS[3].mv.chop);
   ok("Adam has no fast serve (chop serve instead)", !PLAYERS[2].fastServe && PLAYERS[2].chopServe > 0);
+  // sides are random, but m.ch/m.df stay the identities and the challenger always serves first (m.first is its side)
+  let sideInv = true;
+  for (let k = 0; k < 200; k++) { const a = k % 6, b = (k + 1) % 6, m = newMatch(a, b); if (m.ch !== a || m.df !== b || m.p.slice().sort().join() !== [a, b].sort().join() || m.p[m.first] !== a) { sideInv = false; break; } }
+  ok("sides random, challenger serves first (first = challenger's side)", sideInv);
   // engine smoke: rallies + instant matches run with finite timing; walk a full match through the scene functions
   let engineOk = true, detail = "";
   try {

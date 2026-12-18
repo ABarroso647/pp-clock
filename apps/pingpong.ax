@@ -8,7 +8,7 @@ import math
 import json
 class PingPong
 var speed,curly,rng,players,moves,shot,pre,arcs,pal,font,big7,callouts,trails,bcols,longarc
-var ladder,last,block,ice_loser,alex_lost,sc,sc_t,last_ms,ov,ov_t,bat,bats,tmp
+var ladder,last,block,ice_loser,alex_lost,sc,sc_t,last_ms,ov,ov_t,bat,bats,tmp,wins,losses,wps,wss,lss
 def init()
 self.speed=store.get("speed")*1.0
 self.curly=store.get("curly")
@@ -41,6 +41,13 @@ self.ov_t=0.0
 self.bat=0
 self.bats="--"
 self.tmp="?"
+var wv=store.get("wins")
+if wv==nil||!isinstance(wv,list)||size(wv)!=6 self.wins=[0,0,0,0,0,0] else self.wins=wv end
+var lv=store.get("losses")
+if lv==nil||!isinstance(lv,list)||size(lv)!=6 self.losses=[0,0,0,0,0,0] else self.losses=lv end
+self.wps=["--","--","--","--","--","--"]
+self.wss=["0W","0W","0W","0W","0W","0W"]
+self.lss=["0L","0L","0L","0L","0L","0L"]
 end
 def on_show()
 self.last_ms=now_ms()
@@ -296,14 +303,17 @@ var lf=self.ladder.find(a)
 b=lf>0?self.ladder[lf-1]:-1
 end
 end
-var first=self.rand()<0.5?0:1
+var swp=self.rand()<0.5
+var p0=swp?b:a
+var p1=swp?a:b
+var first=swp?1:0
 var u=0.0
 for j:0..5 u+=self.rand()end
-var ca=self.players[a][2]+((u-3.0)/math.sqrt(0.5))*self.players[a][5]
+var ca=self.players[p0][2]+((u-3.0)/math.sqrt(0.5))*self.players[p0][5]
 u=0.0
 for j:0..5 u+=self.rand()end
-var cb=self.players[b][2]+((u-3.0)/math.sqrt(0.5))*self.players[b][5]
-var m={"p":[a,b],"s":[0,0],"first":first,"cons":[ca,cb],"practice":pr}
+var cb=self.players[p1][2]+((u-3.0)/math.sqrt(0.5))*self.players[p1][5]
+var m={"p":[p0,p1],"s":[0,0],"first":first,"cons":[ca,cb],"practice":pr,"ch":a,"df":b}
 var pieces
 if pr
 pieces=[["PRACTICE ~ ",0x888888],[self.players[a][0],self.players[a][1]],[" VS ",0x888888],[self.players[b][0],self.players[b][1]]]
@@ -436,10 +446,14 @@ var s0=m["s"][0]
 var s1=m["s"][1]
 var df=s0>s1?s0-s1:s1-s0
 if(s0>=11||s1>=11)&&df>=2
-var ch=m["p"][0]
-var de=m["p"][1]
+var ch=m["ch"]
+var de=m["df"]
 var win=s0>s1?ch:de
 var lose=win==ch?de:ch
+self.wins[win]+=1
+self.losses[lose]+=1
+store.set("wins",self.wins)
+store.set("losses",self.losses)
 var climbed=false
 if!m.find("practice",false)
 climbed=win==ch
@@ -543,6 +557,14 @@ var sg=ti<0?"-":""
 if ti<0 ti=-ti end
 self.tmp=sg+str(ti/10)+"."+str(ti%10)+"^C"
 end
+for i:0..5
+var ww=self.wins[i]
+var ll=self.losses[i]
+var tt=ww+ll
+self.wps[i]=tt>0?str((ww*100)/tt)+"%":"--"
+self.wss[i]=str(ww)+"W"
+self.lss[i]=str(ll)+"L"
+end
 if self.ov!=nil&&self.ov["kind"]=="people"
 self.ov["b"]=self.bat
 self.ov["bs"]=self.bats
@@ -562,7 +584,7 @@ self.ov_t=0.0
 return true
 elif btn=="right"
 self.loop()
-self.ov={"kind":"people","b":self.bat,"bs":self.bats,"t":self.tmp}
+self.ov={"kind":"people","b":self.bat,"bs":self.bats,"t":self.tmp,"lad":self.ladder,"wins":self.wins,"loss":self.losses,"wps":self.wps,"wss":self.wss,"lss":self.lss}
 self.ov_t=0.0
 return true
 elif btn=="select"
@@ -633,7 +655,7 @@ var wd=53
 var x0=-self.rnd((math.sin(t/1600.0)*0.5+0.5)*(wd-32))
 for i:0..5 self.head(i,x0+i*9,0,t,0,0,"")end
 elif kind=="people"
-var ph=k%7000.0
+var ph=k%25000.0
 if ph<4000.0
 var wd2=53
 var px0=-self.rnd((math.sin(t/1600.0)*0.5+0.5)*(wd2-32))
@@ -661,7 +683,7 @@ for j:0..fw-1
 for y:2..4 pixel(bx+1+j,y,bc)end
 end
 self.text(bx+12,6,btx,0xffffff)
-else
+elif ph<7000.0
 var tt=scn["t"]
 var twt=self.tw(tt)
 var tx=(32-(4+twt))>>1
@@ -673,6 +695,40 @@ pixel(tx+x2,4,0xff3020)
 pixel(tx+x2,5,0xff3020)
 end
 self.text(tx+4,6,tt,0xffffff)
+else
+var sh=ph-7000.0
+var slot=int(sh/1500.0)
+var r=slot/2
+var pg=slot%2
+var pi=scn["lad"][r]
+var age=sh-slot*1500.0
+if pg==0
+var nm=self.players[pi][0]
+var wp=scn["wps"][pi]
+var twf=self.tw(nm)+self.tw(wp)+4
+var sx=(32-twf)>>1
+if twf>32 sx=32-int(age/16.0)end
+self.text(sx,5,nm,self.players[pi][1])
+self.text(sx+self.tw(nm)+4,5,wp,0xffd000)
+var ww=scn["wins"][pi]
+var ll=scn["loss"][pi]
+var tot=ww+ll
+if tot>0
+var gw=(ww*28+int(tot/2))/tot
+if gw<0 gw=0 end
+if gw>28 gw=28 end
+rect_fill(2,6,gw,2,0x30e050)
+rect_fill(2+gw,6,28-gw,2,0xff3020)
+end
+else
+var ws=scn["wss"][pi]
+var ls=scn["lss"][pi]
+var twf=self.tw(ws)+self.tw(ls)+4
+var sx=(32-twf)>>1
+if twf>32 sx=32-int(age/16.0)end
+self.text(sx,6,ws,0x30e050)
+self.text(sx+self.tw(ws)+4,6,ls,0xff3020)
+end
 end
 elif kind=="icebath"
 if k>11300
@@ -787,7 +843,7 @@ var u=0.0
 if cur!=nil&&cur["by"]==side
 if scoop
 var pr=self.pre[cur["move"]]
-var pf=pr/(pr+self.shot[cur["move"]]*1.0)
+var pf=cur["made"]?pr/(pr+self.shot[cur["move"]]*1.0):0.0
 if p<pf
 u=0.5*(p/pf)
 else

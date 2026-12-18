@@ -46,8 +46,14 @@ class _Store
   def init()
     self.vals = {"speed": 1, "curly": true}
   end
+  def reset()
+    self.vals = {"speed": 1, "curly": true}
+  end
   def get(k)
     return self.vals.find(k)
+  end
+  def set(k, v)
+    self.vals[k] = v
   end
 end
 var store = _Store()
@@ -92,7 +98,12 @@ def _state_str(app)
   if app.block != nil
     block = str(app.block["a"]) + "/" + str(app.block["b"])
   end
-  return lad + "|" + last + "|" + block + "|" + app.ice_loser
+  var rec = ""
+  for i : 0..5
+    if i > 0 rec += "," end
+    rec += str(app.wins[i]) + ":" + str(app.losses[i])
+  end
+  return lad + "|" + last + "|" + block + "|" + app.ice_loser + "|" + rec
 end
 
 var fh = open("verifier/.build/cases.json", "r")
@@ -119,6 +130,7 @@ end
 # seeded natural-loop runs (same PRNG + time steps as the JS prototype)
 for cfg : cases["engine"]
   _now = cfg["seed"]
+  store.reset()
   var app = factory()
   _now = cfg["t0"]
   var t0 = cfg["t0"]
@@ -133,11 +145,19 @@ for cfg : cases["engine"]
     print("F", seed, i, _fb_h1(), _fb_h2(), kind, _fb_hex())
   end
   print("L", seed, _state_str(app))
+  var reloaded = factory()
+  var rrec = ""
+  for i : 0..5
+    if i > 0 rrec += "," end
+    rrec += str(reloaded.wins[i]) + ":" + str(reloaded.losses[i])
+  end
+  print("P", seed, rrec)
 end
 
 # forced Alex loss: result -> ice bath -> ladder banner -> next match, driven by frames
 var ic = cases["ice"]
 _now = ic["seed"]
+store.reset()
 var iapp = factory()
 _now = ic["t0"]
 var im = {"p":[5,0],"s":[11,0],"first":0,"cons":[0.95,0.95],"practice":false}
@@ -163,6 +183,7 @@ print("L", "ice", _state_str(iapp))
 
 # button overlays: left loops ladder, right loops people (sensors), select returns to paused match
 _now = 2000
+store.reset()
 var bapp = factory()
 bapp.draw()
 var k0 = bapp.sc["kind"]

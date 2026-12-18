@@ -28,7 +28,7 @@ cable, no flashing and no install step.
 | Button | What it does |
 |---|---|
 | **Left** | Switches the clock to the **LADDER** standings looping continuously |
-| **Right** | Switches to the **people loop**: all six faces bouncing, cycling with a **battery icon + %** page and a **thermometer icon + temperature** page |
+| **Right** | Switches to the **people loop**: all six faces bouncing, then a **battery icon + %** page, a **thermometer icon + temperature** page, and rank-ordered **stats cards** (win% + green/red W/L bar, then exact `winsW lossesL`; wide records scroll) |
 | **OK** | Returns to the game, resuming exactly where it paused |
 
 - While the leaderboard or people view is showing, the match **sits paused** at the current
@@ -114,13 +114,19 @@ If `.local` doesn't resolve on a particular network, check the router's device l
   time (practice doesn't move the ladder). A loser can't challenge the same winner in the very
   next match.
 - Each match is simulated point by point from the players' movesets/serves/shot rolls
-  (games to 11, win by 2, serve changes every 2 points, walls allowed). Winning a challenge
-  swaps the two players on the ladder; a winner's name/score banner and call-outs play, and
-  an Alex loss triggers the ice bath.
-- **No persistent game totals are stored.** The ladder order, last result and next-match block
-  live in RAM only; rebooting or re-uploading the script resets everyone to the initial ladder
-  (Alex, Max, Adam, Allen, Adrian, Cameron). Per-player win/loss totals and all-time scores
-  aren't kept or displayed — say if you want those saved.
+  (games to 11, win by 2, serve changes every 2 points, walls allowed). **Sides are drawn at
+  random each match; the challenger serves first.** Winning a challenge swaps the two players
+  on the ladder; a winner's name/score banner and call-outs play, and an Alex loss triggers the
+  ice bath.
+- **Persistent win/loss totals.** Every completed match (practice included) increments each
+  player's wins/losses and saves them to the AWTRIX app store, so totals survive reboots. The
+  people loop (Right button) cycles the cards in current **ladder rank order**: `NAME win%`
+  (floored integer) with a 2px green/red W/L bar, then exact `winsW lossesL` (wins green,
+  losses red). Counts are 64-bit integers with no cap or overflow; a record card wider than
+  32px auto-scrolls instead of clipping (handles 10k+ games). The ladder order, last result and
+  next-match block still live in RAM only, so rebooting/re-uploading resets the ladder
+  (Alex, Max, Adam, Allen, Adrian, Cameron) to the initial order; deleting/reinstalling the
+  app or a clock reset may also clear the stored totals.
 
 ## Easy commands (owner machine / repo)
 
@@ -150,14 +156,16 @@ Compares `apps/pingpong.ax` against [`prototype/pingpong-sim.html`](prototype/pi
   config (first run clones/builds pinned `berry-lang/berry`) and AWTRIX drawing/sensor stubs
   that reject non-integer pixel coords;
 - runs the JS prototype in a Node `vm` with a minimal DOM stub and the same xorshift32 PRNG;
-- compares **616 full 32×8 framebuffers** (every move × both sides, clip/edge/roll/net/long-miss
+- compares **653 full 32×8 framebuffers** (every move × both sides, clip/edge/roll/net/long-miss
   variants, heads/paddles, scores/deuce/adv, banners/marquee, all call-outs, ice-bath phases,
-  lineup panning, people/battery/temperature pages);
-- compares seeded frame-by-frame pixel hashes, scene kinds and final ladder state over
-  multi-minute simulation runs, plus a forced Alex loss through `result → ice bath → next match`;
+  lineup panning, people/battery/temperature/stats pages including wide 10k scrolling and zero
+  stats);
+- compares seeded frame-by-frame pixel hashes, scene kinds, final ladder state and win/loss
+  totals over multi-minute simulation runs, reloads the Berry app from the store to verify
+  persisted totals, plus a forced Alex loss through `result → ice bath → next match`;
 - checks clock buttons (left loops ladder, right loops people + sensor values, OK returns to a
   paused match);
-- checks the prototype's **109/109** self-tests.
+- checks the prototype's **110/110** self-tests (including random sides + challenger-first-serve invariant).
 
 Exits `0` with `PASS`, otherwise names the first differing pixel/frame. Berry build cache is
 `verifier/.build/` (gitignored).
