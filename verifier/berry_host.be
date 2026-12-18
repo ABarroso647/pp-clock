@@ -152,7 +152,18 @@ for cfg : cases["engine"]
     rrec += str(reloaded.wins[i]) + ":" + str(reloaded.losses[i])
   end
   print("P", seed, rrec)
+  reloaded.st()
+  var qs = ""
+  for i : 0..5
+    if i > 0 qs += "," end
+    qs += reloaded.wps[i] + "/" + reloaded.wss[i] + "/" + reloaded.lss[i]
+  end
+  print("Q", seed, qs)
 end
+
+# compact count formatter boundary checks
+var snapp = factory()
+print("S", snapp.snum(0) + "," + snapp.snum(999) + "," + snapp.snum(1000) + "," + snapp.snum(1234) + "," + snapp.snum(9999) + "," + snapp.snum(10000) + "," + snapp.snum(123456) + "," + snapp.snum(1000000))
 
 # forced Alex loss: result -> ice bath -> ladder banner -> next match, driven by frames
 var ic = cases["ice"]
@@ -181,7 +192,7 @@ for i : 0..ifr-1
 end
 print("L", "ice", _state_str(iapp))
 
-# button overlays: left loops ladder, right loops people (sensors), select returns to paused match
+# button overlays: left=people stats/sensors (wraps), right=loops ladder, select returns to paused match
 _now = 2000
 store.reset()
 var bapp = factory()
@@ -189,25 +200,33 @@ bapp.draw()
 var k0 = bapp.sc["kind"]
 var rL = bapp.on_button("left")
 var oL = bapp.ov == nil ? "-" : bapp.ov["kind"]
+var bL = bapp.ov != nil ? bapp.ov["bs"] : "-"
+var tL = bapp.ov != nil ? bapp.ov["t"] : "-"
 _now = 2100
 bapp.draw()
 var kt1 = bapp.sc_t
-_now = 30000
+var stillL = bapp.ov != nil && bapp.ov["kind"] == "people"
+bapp.ov_t = 24990.0
+_now = 2120
 bapp.draw()
-var stillL = bapp.ov != nil && bapp.ov["kind"] == "banner"
-var wrapped = bapp.ov != nil && bapp.ov_t < bapp.ov["dur"]
+var wrappedP = bapp.ov != nil && bapp.ov["kind"] == "people" && bapp.ov_t < 100.0
+var rS = bapp.on_button("select")
+var oS = bapp.ov == nil ? "-" : bapp.ov["kind"]
 var kt2 = bapp.sc_t
 var rR = bapp.on_button("right")
 var oR = bapp.ov == nil ? "-" : bapp.ov["kind"]
-var bR = bapp.ov != nil ? bapp.ov["bs"] : "-"
-var tR = bapp.ov != nil ? bapp.ov["t"] : "-"
-_now = 30100
+var durR = bapp.ov != nil ? bapp.ov["dur"] : -1
+_now = 2200
 bapp.draw()
-var stillP = bapp.ov != nil && bapp.ov["kind"] == "people"
 var kt3 = bapp.sc_t
-var rS = bapp.on_button("select")
-var oS = bapp.ov == nil ? "-" : bapp.ov["kind"]
-_now = 30200
+var stillR = bapp.ov != nil && bapp.ov["kind"] == "banner"
+_now = 2300 + int(durR)
 bapp.draw()
+var wrappedR = bapp.ov != nil && bapp.ov["kind"] == "banner" && bapp.ov_t < durR
+var rS2 = bapp.on_button("select")
+var oS2 = bapp.ov == nil ? "-" : bapp.ov["kind"]
 var kt4 = bapp.sc_t
-print("B", k0, rL, oL, kt1 == 0, stillL, wrapped, rR, oR, bR, tR, stillP, kt3 == 0, rS, oS, kt4 > 0, bapp.sc["kind"])
+_now = _now + 100
+bapp.draw()
+var kt5 = bapp.sc_t > 0
+print("B", k0, rL, oL, bL, tL, kt1 == 0, stillL, wrappedP, rS, oS, kt2 == 0, rR, oR, kt3 == 0, stillR, wrappedR, rS2, oS2, kt4 == 0, kt5, bapp.sc["kind"])

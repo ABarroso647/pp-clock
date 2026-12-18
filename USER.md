@@ -113,18 +113,26 @@ scripts/apps.sh status    # prints enabled apps + currentApp, fps, battery
 
 ### Clock buttons
 
-- **Left** (top left): switches the clock to the **LADDER** standings repeating continuously.
-- **Right** (top right): switches the clock to the **people loop** — all six faces bouncing,
-  cycling every 7 s with a **battery icon + %** page (1.5 s) and a **thermometer icon +
-  temperature** page (1.5 s, one decimal °C from the TC001's built-in sensor, e.g. `27.8°C`).
-  Battery colours: green ≥50%, yellow 20–49%, red <20%.
+- **Left** (top left): switches the clock to the **people loop** — all six faces bouncing, then
+  the **battery icon + %** page (1.5 s), the **thermometer icon + temperature** page (1.5 s, one
+  decimal °C from the TC001's built-in sensor, e.g. `27.8°C`), then 12 rank-order stats cards
+  (win% then record per player, 1.5 s each), repeating every 25 s. Battery colours: green ≥50%,
+  yellow 20–49%, red <20%.
+- **Right** (top right): switches the clock to the **LADDER** standings repeating continuously.
 - **OK** (middle): returns to the game and resumes from the exact paused point. When no
   overlay is showing, OK is left to AWTRIX.
 
 While the leaderboard or people loop is on, the match **sits paused** at the current point
 until OK — there's nothing to wait for. Between matches the next match banner starts
-immediately; the ladder is only shown via Left. No fixed match order; win/loss totals are not
-persisted (rebooting/reinstalling resets the ladder) — see README "How it plays".
+immediately; the ladder is only shown via Right. No fixed match order.
+
+**Win/loss stats persist:** every completed match (practice included) updates each player's
+wins/losses in the AWTRIX app store, so totals survive reboots. Stats cards use 3-letter
+scoreboard labels (`ALX`, `MAX`, `ADM`, `ALN`, `ADR`, `CAM`): `NAME win%` (floored whole
+percent in yellow, no bar), then wins green / losses red: exact `62W 18L` below 1,000, compact
+`K` from 1,000 (`1.0K`, `12K`, `150K`) and `M` from 1,000,000. Records fit 32px statically and
+never scroll. The ladder order, last result and next-match block are RAM-only and reset on
+reboot/re-upload; deleting/reinstalling the app or a clock reset may clear stored totals.
 
 ### Settings
 
@@ -176,8 +184,8 @@ The clock is already set up; using it takes no USB, flashing or install step.
 1. Join the same Wi-Fi as the clock (the network the clock is currently configured for).
 2. Open `http://pp-clock.local` on a browser, or use the current IP shown on the clock's display
    at boot / listed as `Pp-clock` in the router if `.local` doesn't resolve.
-3. The game runs on its own. Top buttons: Left = looping leaderboard, Right = looping people +
-   battery + temperature, OK = back to the paused game.
+3. The game runs on its own. Top buttons: Left = looping people + battery + temperature + stats,
+   Right = looping leaderboard, OK = back to the paused game.
 4. Settings are in the web UI under Apps → gear on `pingpong` (or ask Adam).
 
 ### Connecting the clock to a new Wi-Fi (e.g. Alex's house)
@@ -205,7 +213,7 @@ node verifier/verify.js
 
 Builds a host Berry interpreter with the TC001's single-float numeric config (first run
 clones `berry-lang/berry`, pinned) and compares the Berry app against
-`prototype/pingpong-sim.html`: 653 full 32×8 framebuffers for every move/player/score/callout/ice-bath/people/battery/
+`prototype/pingpong-sim.html`: 665 full 32×8 framebuffers for every move/player/score/callout/ice-bath/people/battery/
 temperature scene, plus seeded frame-by-frame simulation runs, button-loop checks and ladder state. Exits `PASS`
 or shows the first differing pixel/frame.
 
