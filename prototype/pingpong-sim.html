@@ -362,7 +362,7 @@ const TABLE_L = 9, TABLE_R = 22, NET = 15;
 const SHOT_MS = { serve: 800, wallserve: 520, fastserve: 520, chopserve: 520, curveserve: 700, normal: 650, chop: 820, curve: 720, snake: 780, delay: 450, wall: 820, smash: 330 };   // flight time (ms) of each move; wall/fast/chop serves are fast; the delayed return is a QUICK scoop
 const PRE_MS = { delay: 420, snake: 360 };   // the wait before the flight: ball hangs off the table end and drops below it
 const shotMs = s => (s.roll ? SHOT_MS.smash : (SHOT_MS[s.move] ?? 700) + (PRE_MS[s.move] || 0)) * (s.made ? 1 : 1.1);   // a roller flies as fast as a smash
-const preFrac = s => (s.move === "delay" || s.move === "snake") && !s.clip && !s.edge ? PRE_MS[s.move] / (PRE_MS[s.move] + SHOT_MS[s.move]) : 0;
+const preFrac = s => (s.move === "delay" || s.move === "snake") && !s.clip && !s.edge && s.made ? PRE_MS[s.move] / (PRE_MS[s.move] + SHOT_MS[s.move]) : 0;
 function spline(pts, p) {   // smooth Catmull-Rom through [p, y] keyframes
   const n = pts.length; let i = 0; while (i < n - 2 && p > pts[i + 1][0]) i++;
   const u = (p - pts[i][0]) / (pts[i + 1][0] - pts[i][0]), g = j => pts[Math.max(0, Math.min(n - 1, j))][1];
@@ -409,12 +409,15 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
   const pf = preFrac(s);
   if (pf && p < pf) { const w = p / pf; return [X(0), 4.2 + 2.9 * (0.5 - 0.5 * Math.cos(Math.PI * w))]; }
   if (pf) p = (p - pf) / (1 - pf);
+  if (!s.made) {   // long / wide: sails past the far end of the table without landing and drops off beyond it
+    const y = p < 0.74 ? spline([[0, 4], [0.2, 1.6], [0.45, 1.2], [0.69, 3.0], [0.74, 3.4]], p) : 3.4 + (p - 0.74) / 0.26 * 5.1;
+    return [X(p * 1.35), y];
+  }
   let x = X(p), y = spline(ARCS[s.clip ? "clip" : s.edge ? "edge" : s.move] || ARCS.normal, p);
   if (s.move === "snake" && !s.clip && !s.edge) {
     // weave damped to zero at flight start/end; base arc is low enough that the whole weave clears the net
     y = Math.max(0.7, y + Math.sin((p - 0.18) * 20) * 1.25 * Math.sin(Math.PI * Math.min(1, p / 0.85)));
   }
-  if (!s.made && p > 0.55) x = X(p) + (fromL ? 1 : -1) * (p - 0.55) * 18;   // long: carries on past the far end, height follows the arc
   return [x, y];
 }
 function drawTable(m, t) {
@@ -713,6 +716,13 @@ function runTests() {
     }
   }
   ok("every shot in 800 rallies starts where the previous one ended", maxGap <= 0.6, `max gap ${maxGap.toFixed(2)}px ${gapAt}${gapRallies ? " (" + gapRallies + " over)" : ""}`);
+  // long miss: never comes down on the table — it sails past the far end and drops beyond the table edge
+  for (const by of [0, 1]) {
+    const s = { by, move: "normal", made: false, miss: "long" };
+    let landed = 0; const end = ballAt(s, 1);
+    for (let i = 0; i <= 200; i++) { const [x, y] = ballAt(s, i / 200), rx = Math.round(x), ry = Math.round(y); if (rx >= TABLE_L && rx <= TABLE_R && ry >= 5) landed++; }
+    ok(`long miss ${by ? "R→L" : "L→R"}: sails past the far end and drops off beyond the table (never lands on it)`, landed === 0 && (by === 0 ? end[0] > TABLE_R : end[0] < TABLE_L) && end[1] > 7, `ends (${end[0].toFixed(1)}, ${end[1].toFixed(1)})`);
+  }
   // special outcomes
   const rollEdge = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 0.86));
   const rollEnd = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 1));
