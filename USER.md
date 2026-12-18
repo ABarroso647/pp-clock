@@ -116,12 +116,17 @@ scripts/apps.sh status    # prints enabled apps + currentApp, fps, battery
 - **Left** (top left): switches the clock to the **ladder loop** — the LADDER standings banner
   in rank order, then 12 breakdown cards in rank order (win% then record per player, 1.5 s
   each), repeating.
-- **Right** (top right): switches the clock to the **people loop** — all six faces bouncing in
-  current ladder order, then the **battery icon + %** page (1.5 s), then the **thermometer icon +
-  temperature** page (1.5 s, one decimal °C from the TC001's built-in sensor, e.g. `27.8°C`),
-  repeating every 7 s. Battery colours: green ≥50%, yellow 20–49%, red <20%.
-- **OK** (middle): returns to the game and resumes from the exact paused point. When no
-  overlay is showing, OK is left to AWTRIX.
+- **Right** (top right): switches the clock to the **people loop** — all six faces panning in
+  current ladder order until OK.
+- **OK** (middle, short press): if an overlay is showing, closes it and resumes the game from the
+  exact paused point; otherwise opens the **battery + temperature** view — battery icon + % page
+  (1.5 s), then thermometer icon + temperature page (1.5 s, one decimal °C from the TC001's
+  built-in sensor, e.g. `27.8°C`), looping every 3 s. Battery colours: green ≥50%, yellow 20–49%,
+  red <20%.
+- **Holding OK** belongs to AWTRIX firmware: after 0.5 s it opens the clock's device menu (or
+  ends an `@ondemand` script). With no `@ondemand` scripts installed it shows `empty`; scripts
+  cannot override the held middle gesture. (Optional: `Block buttons` in AWTRIX settings keeps
+  the menu closed.)
 
 While the leaderboard or people loop is on, the match **sits paused** at the current point
 until OK — there's nothing to wait for. Between matches the next match banner starts
@@ -186,7 +191,8 @@ The clock is already set up; using it takes no USB, flashing or install step.
 2. Open `http://pp-clock.local` on a browser, or use the current IP shown on the clock's display
    at boot / listed as `Pp-clock` in the router if `.local` doesn't resolve.
 3. The game runs on its own. Top buttons: Left = ladder loop → each person's score breakdown,
-   Right = people loop (current ladder order) + battery + temperature, OK = back to the paused game.
+   Right = people faces panning in current ladder order, Middle short press = battery +
+   temperature (or close the overlay and resume the game).
 4. Settings are in the web UI under Apps → gear on `pingpong` (or ask Adam).
 
 ### Connecting the clock to a new Wi-Fi (e.g. Alex's house)
@@ -214,7 +220,7 @@ node verifier/verify.js
 
 Builds a host Berry interpreter with the TC001's single-float numeric config (first run
 clones `berry-lang/berry`, pinned) and compares the Berry app against
-`prototype/pingpong-sim.html`: 669 full 32×8 framebuffers for every move/player/score/callout/ice-bath/people/battery/
+`prototype/pingpong-sim.html`: 666 full 32×8 framebuffers for every move/player/score/callout/ice-bath/people/battery/
 temperature scene, plus seeded frame-by-frame simulation runs, button-loop checks and ladder state. Exits `PASS`
 or shows the first differing pixel/frame.
 

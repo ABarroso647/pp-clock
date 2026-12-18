@@ -74,7 +74,7 @@
 <body>
 <main>
   <h1>Ping Pong Ladder — stats breakdown samples</h1>
-  <p class="lead">Fixes from your feedback: <b>no green/red bar</b>, <b>no stats text flying across the screen</b>, compact <b>K</b> from 1,000, win% text 1px lower (centered), and the button flow: <b>Left = ladder in order → each person's breakdown</b>; <b>Right = people (current ladder order) → battery → temperature</b>.</p>
+  <p class="lead">Fixes from your feedback: <b>no green/red bar</b>, <b>no stats text flying across the screen</b>, compact <b>K</b> from 1,000, win% text 1px lower (centered), and the button flow: <b>Left = ladder in order → each person's breakdown</b>; <b>Right = people only (current ladder order)</b>; <b>Middle press = battery + temperature</b>.</p>
   <div>
     <span class="pill">32 × 8 LED layout</span>
     <span class="pill">static cards</span>
@@ -116,11 +116,11 @@
         <h2 style="margin-top:0">Buttons on the clock</h2>
         <div class="btnmap">
           <div class="good"><b>LEFT</b>Leaderboard in rank order → each person's breakdown (win% card, then record card); loops</div>
-          <div><b>RIGHT</b>People loop → faces in current ladder order → battery → temperature; loops</div>
-          <div><b>OK</b>Close overlay / resume paused match</div>
+          <div><b>RIGHT</b>People loop → faces panning in current ladder order only; loops</div>
+          <div><b>MIDDLE (press)</b>Battery (1.5s) → temperature (1.5s), looping; press again to close overlay/resume match</div>
         </div>
         <div class="warn">
-          The only text that scrolls is the <b>Left</b> leaderboard banner before the score breakdown. Breakdown cards are completely static. The <b>Right</b> people lineup also now shows players in the current ladder order.
+          The only text that scrolls is the <b>Left</b> leaderboard banner before the score breakdown. Breakdown cards are completely static. <b>Holding</b> the middle button is AWTRIX firmware's device-menu gesture (with no @ondemand scripts it shows “empty”); the app cannot override hold, so the battery/temperature view is on a <b>short press</b> of middle.
         </div>
         <h3 style="margin-top:16px">Why 3-letter labels?</h3>
         <p>At this 5px pixel font, full <code>CAMERON 77%</code> is 42px wide — it cannot fit in 32px without scrolling or shrinking. These scoreboard labels always fit, even at <code>100%</code>:</p>

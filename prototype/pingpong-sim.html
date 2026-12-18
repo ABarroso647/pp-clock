@@ -602,11 +602,12 @@ function drawTempPage(ts) {
   for (let x = 0; x < 3; x++) { pixel(tx + x, 4, 0xff3020); pixel(tx + x, 5, 0xff3020); }
   text(tx + 4, 6, ts, 0xffffff);
 }
-const PEOPLE_CYCLE = 7000, LADDER_STATS_MS = 18000, STATS_CARD = 1500;
 function drawPeople(sc, k, t) {
-  const ph = k % PEOPLE_CYCLE;
-  if (ph < 4000) drawLineup(t, sc.lad || L.ladder);
-  else if (ph < 5500) drawBatteryPage(sc.b, sc.bs);
+  drawLineup(t, sc.lad || L.ladder);
+}
+const SENSORS_MS = 3000, STATS_CARD = 1500;
+function drawSensors(sc, k, t) {
+  if (k % SENSORS_MS < 1500) drawBatteryPage(sc.b, sc.bs);
   else drawTempPage(sc.t);
 }
 function drawStatsCard(sc, sh) {
@@ -639,6 +640,7 @@ function draw(t) {
   else if (scene.kind === "lineup") drawLineup(t, scene.lad || L.ladder);
   else if (scene.kind === "ladder") drawLadder(scene, k, t);
   else if (scene.kind === "people") drawPeople(scene, k, t);
+  else if (scene.kind === "sensors") drawSensors(scene, k, t);
 }
 
 // ═════════════ render (LED look) ═════════════

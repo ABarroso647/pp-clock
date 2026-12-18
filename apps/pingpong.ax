@@ -605,7 +605,7 @@ var sg=ti<0?"-":""
 if ti<0 ti=-ti end
 self.tmp=sg+str(ti/10)+"."+str(ti%10)+"^C"
 end
-if self.ov!=nil&&self.ov["kind"]=="people"
+if self.ov!=nil&&self.ov["kind"]=="sensors"
 self.ov["b"]=self.bat
 self.ov["bs"]=self.bats
 self.ov["t"]=self.tmp
@@ -625,8 +625,7 @@ self.ov={"kind":"ladder","pieces":out,"bd":self.mms(out),"lad":self.ladder,"wps"
 self.ov_t=0.0
 return true
 elif btn=="right"
-self.loop()
-self.ov={"kind":"people","b":self.bat,"bs":self.bats,"t":self.tmp,"lad":self.ladder}
+self.ov={"kind":"people","lad":self.ladder}
 self.ov_t=0.0
 return true
 elif btn=="select"
@@ -635,6 +634,10 @@ self.ov=nil
 self.ov_t=0.0
 return true
 end
+self.loop()
+self.ov={"kind":"sensors","b":self.bat,"bs":self.bats,"t":self.tmp}
+self.ov_t=0.0
+return true
 end
 return false
 end
@@ -656,6 +659,8 @@ if self.ov_t>=7000.0 self.ov_t=self.ov_t%7000.0 end
 elif self.ov["kind"]=="ladder"
 var lc=self.ov["bd"]+18000.0
 if self.ov_t>=lc self.ov_t=self.ov_t%lc end
+elif self.ov["kind"]=="sensors"
+if self.ov_t>=3000.0 self.ov_t=self.ov_t%3000.0 end
 end
 else
 if self.sc==nil self.step(nil)end
@@ -710,13 +715,13 @@ else
 self.card(scn,k-scn["bd"])
 end
 elif kind=="people"
-var ph=k%7000.0
-if ph<4000.0
 var wd2=53
 var px0=-self.rnd((math.sin((t%10053)/1600.0)*0.5+0.5)*(wd2-32))
 var ll=scn.find("lad",self.ladder)
 for r:0..5 self.head(ll[r],px0+r*9,0,t,0,0,"")end
-elif ph<5500.0
+elif kind=="sensors"
+var ph=k%3000.0
+if ph<1500.0
 var bp=int(scn["b"])
 if bp<0 bp=0 end
 if bp>100 bp=100 end

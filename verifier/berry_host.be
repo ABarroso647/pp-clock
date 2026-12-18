@@ -192,7 +192,7 @@ for i : 0..ifr-1
 end
 print("L", "ice", _state_str(iapp))
 
-# button overlays: left=ladder -> score breakdown (wraps), right=people faces/sensors (wraps), select returns to paused match
+# button overlays: left=ladder -> breakdown (wraps), right=people faces only (wraps), select opens sensors (battery/temp, wraps) or closes
 _now = 2000
 store.reset()
 var bapp = factory()
@@ -214,8 +214,6 @@ var oS = bapp.ov == nil ? "-" : bapp.ov["kind"]
 var kt2 = bapp.sc_t
 var rR = bapp.on_button("right")
 var oR = bapp.ov == nil ? "-" : bapp.ov["kind"]
-var bR = bapp.ov != nil ? bapp.ov["bs"] : "-"
-var tR = bapp.ov != nil ? bapp.ov["t"] : "-"
 _now = 2200
 bapp.draw()
 var kt3 = bapp.sc_t
@@ -227,7 +225,22 @@ var wrappedP = bapp.ov != nil && bapp.ov["kind"] == "people" && bapp.ov_t < 100.
 var rS2 = bapp.on_button("select")
 var oS2 = bapp.ov == nil ? "-" : bapp.ov["kind"]
 var kt4 = bapp.sc_t
+var rM = bapp.on_button("select")
+var oM = bapp.ov == nil ? "-" : bapp.ov["kind"]
+var bM = bapp.ov != nil ? bapp.ov["bs"] : "-"
+var tM = bapp.ov != nil ? bapp.ov["t"] : "-"
+_now = 2300
+bapp.draw()
+var kt5 = bapp.sc_t
+var stillM = bapp.ov != nil && bapp.ov["kind"] == "sensors"
+bapp.ov_t = 2990.0
+_now = 2320
+bapp.draw()
+var wrappedS = bapp.ov != nil && bapp.ov["kind"] == "sensors" && bapp.ov_t < 100.0
+var rS3 = bapp.on_button("select")
+var oS3 = bapp.ov == nil ? "-" : bapp.ov["kind"]
+var kt6 = bapp.sc_t
 _now = _now + 100
 bapp.draw()
-var kt5 = bapp.sc_t > 0
-print("B", k0, rL, oL, bdL > 0, kt1 == 0, stillL, wrappedL, rS, oS, kt2 == 0, rR, oR, bR, tR, kt3 == 0, stillR, wrappedP, rS2, oS2, kt4 == 0, kt5, bapp.sc["kind"])
+var kt7 = bapp.sc_t > 0
+print("B", k0, rL, oL, bdL > 0, kt1 == 0, stillL, wrappedL, rS, oS, kt2 == 0, rR, oR, kt3 == 0, stillR, wrappedP, rS2, oS2, kt4 == 0, rM, oM, bM, tM, kt5 == 0, stillM, wrappedS, rS3, oS3, kt6 == 0, kt7, bapp.sc["kind"])

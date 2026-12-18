@@ -342,11 +342,14 @@ for (const byFirst of [0, 1]) {
     { b: 71, bs: "71%", t: "27.8^C" },
     { b: 100, bs: "100%", t: "0.0^C" },
   ];
-  const peopleKs = [0, 1500, 3999, 4000, 4700, 5499, 5500, 6300, 6999, 7000];
+  for (const k of [0, 1000, 4000, 7000, 25000]) {
+    addScene(`people_${k}`, "people", { lad: orderA }, k, 1000 + k);
+  }
+  const sensorKs = [0, 1000, 1499, 1500, 2200, 2999, 3000, 3200];
   for (let pi = 0; pi < peopleVals.length; pi++) {
-    for (let ki = 0; ki < peopleKs.length; ki++) {
-      const v = peopleVals[pi], k = peopleKs[ki];
-      addScene(`people_${pi}_${ki}`, "people", { b: v.b, bs: v.bs, t: v.t, lad: orderA }, k, 1000 + ki * 733);
+    for (let ki = 0; ki < sensorKs.length; ki++) {
+      const v = peopleVals[pi], k = sensorKs[ki];
+      addScene(`sensors_${pi}_${ki}`, "sensors", { b: v.b, bs: v.bs, t: v.t }, k, 1000 + ki * 733);
     }
   }
   // stats carousel: rank order, win% + bar, record, 10k scrolling, zero-game fallback, cycle wrap
@@ -378,7 +381,8 @@ for (const byFirst of [0, 1]) {
   const YEAR_MS = 31536000000;
   for (const t of [YEAR_MS, YEAR_MS + 1234]) {
     addScene(`long_lineup_${t}`, "lineup", { lad: orderA }, 0, t);
-    addScene(`long_people_${t}`, "people", { b: 71, bs: "71%", t: "27.8^C", lad: orderA }, 1000, t);
+    addScene(`long_people_${t}`, "people", { lad: orderA }, 1000, t);
+    addScene(`long_sensors_${t}`, "sensors", { b: 71, bs: "71%", t: "27.8^C" }, 2000, t);
     addScene(`long_score_${t}`, "score", { m: mkM(0, 2, 3, 5, 0) }, 0, t);
   }
   addScene("long_wall_hue", "rally", { m: pairMain, r: { winner: 0, shots: [mkShot(0, "wall")] } }, Math.round(jsShotMs(mkShot(0, "wall")) * 4 / 12), YEAR_MS + 777);
@@ -522,8 +526,8 @@ else console.log("ok  compact count formatting: exact <1000, K from 1000, M from
   compareFrames("ice", iceCfg, jsRes);
 }
 
-if (berryButtons === "B banner true ladder true true true true true - true true people 71% 27.8^C true true true true - true true banner") {
-  console.log("ok  button overlays: left=ladder+stats breakdown (cycle wrap), right=people/sensors (cycle wrap), select=returns, match paused");
+if (berryButtons === "B banner true ladder true true true true true - true true people true true true true - true true sensors 71% 27.8^C true true true true - true true banner") {
+  console.log("ok  button overlays: left=ladder+breakdown (wrap), right=people only (wrap), select=opens sensors(battery/temp, wrap) or closes, match paused");
 } else {
   failures++;
   console.error("MISMATCH buttons: " + berryButtons);
