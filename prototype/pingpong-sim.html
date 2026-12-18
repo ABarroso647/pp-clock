@@ -156,9 +156,9 @@ function spr(x, y, rows, o = {}) {
 // Alex ~90% vs Max (Max beat him twice), ~98%+ vs everyone else; Max ~70% vs Adam and ~90% vs Allen;
 // Adam ~60% vs Allen; Adrian a bit below Adam/Allen; Cameron last. "form" = per-match swing (Allen: huge).
 const PLAYERS = [
-  { name: "Alex", colour: 0xffffff, grip: "shakehand", cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006,
+  { name: "Alex", colour: 0xffffff, grip: "shakehand", cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006, tryhard: { from: 11, amt: 0.008, serve: 0.10 },
     mv: { normal: .27, chop: .20, curve: .16, snake: .22, wall: .10, smash: .05 },
-    traits: "Trickster: chops, curves and his patented SNAKE shot, and by far the best serve. Lost to Max twice all term.",
+    traits: "Trickster: chops, curves and his patented SNAKE shot, and by far the best serve. Turns it up about halfway through a game. Lost to Max twice all term.",
     head: ["...hh...", "..hHHh..", ".HHSSHH.", "sSESSESs", ".SSSsSS.", ".SSWWSS.", "..SSSS..", ".TTTTTT."] },  // hair spiked up to a point in the middle, white tee
   { name: "Max", colour: 0xff9040, grip: "shakehand", cons: 0.952, ret: 0.90, comp: 0.45, form: 0.008,
     mv: { normal: .60, chop: .15, curve: .05, wall: .10, smash: .10 },
@@ -166,7 +166,7 @@ const PLAYERS = [
     head: ["..HHHH..", ".HHHHHH.", "HSSSSSSH", "SSESSESS", "HSSSsSSH", "HSHHHHSH", ".HSmmSH.", ".VHHHHV."] },   // beard, black tee
   { name: "Adam", colour: 0x5a8cff, grip: "left-handed · backhand only", cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, choke: { lead: 2, from: 8, amt: 0.012 },
     mv: { normal: .22, chop: .60, curve: .10, wall: .08 },
-    traits: "Left-handed, backhand only, extremely defensive: mostly chops, with a flat backhand and a bit of curve off the backhand; never smashes, no killer shot, so long rallies. Good serve, and now and then a fast one that just rolls past for an ace. Consistent, but has bottled a lead (even against Alex).",
+    traits: "Left-handed, backhand only, extremely defensive: mostly chops, with a flat backhand and a bit of curve off the backhand; never smashes, no killer shot, so long rallies. Never fast-serves — his fast smash was the chopped serve — plus wall serves. Consistent, but has bottled a lead (even against Alex).",
     headThen: [".hHhHhH.", "HhHHhHhH", "HHSSSSHH", "hSESSESh", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"],   // the curly years
     head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut now, blue hoodie
   { name: "Allen", colour: 0xffd000, grip: "penhold (Chinese grip)", pen: true, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
@@ -186,19 +186,22 @@ const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: 
 const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
 // Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
 // Max went to the wall on serve the most, then Alex; Adam chopped his serves a lot; Adrian & Cameron never use the wall.
-const SERVES = { Alex: [0.30, 0.50], Max: [0.20, 0.65], Adam: [0.20, 0.45], Allen: [0.10, 0.25], Adrian: [0.08, 0], Cameron: [0.06, 0] };
+const SERVES = { Alex: [0.30, 0.40], Max: [0.20, 0.50], Adam: [0.20, 0.45], Allen: [0.10, 0.25], Adrian: [0.08, 0], Cameron: [0.06, 0] };
+// Final serve mixes (everything is a % of serves): Alex wall 40 / fast 16 / curve 25 / plain 19 · Max wall 50 / fast 8 / plain 42
+// · Adam wall 45 / chop 40 / plain 15 (no fast serves — his chop serve is his fast smash) · Allen wall 25 / fast 38 / plain 37
+// · Adrian & Cameron fast 6 / plain 94, never the wall.
 // How much a wall serve hurts: Max's was a real weapon off the wall (and fast off it), Adam could sting too.
 const WALL_SERVE_BITE = { Alex: 0.14, Max: 0.18, Adam: 0.14, Allen: 0.10, Adrian: 0.08, Cameron: 0.08 };
 // Fast serves: the gamble behind the faults. Allen and Alex tried to blitz them a lot; Adam occasionally blasted one
 // that just rolled past for an ace.
-const FAST_SERVE = { Alex: 0.16, Max: 0.08, Adam: 0.10, Allen: 0.22, Adrian: 0.06, Cameron: 0.06 };
+const FAST_SERVE = { Alex: 0.16, Max: 0.08, Adam: 0, Allen: 0.38, Adrian: 0.06, Cameron: 0.06 };
 // How well each of you landed it when you tried: Alex and Max most consistent, Adam more reliable than Allen, Adrian ok,
 // Cameron almost never got it in.
 const FAST_SERVE_ERR = { Alex: 0.04, Max: 0.04, Adam: 0.07, Allen: 0.10, Adrian: 0.12, Cameron: 0.22 };
 const FAST_SERVE_BITE = 0.10;   // extra pressure when a fast serve lands
 // Heavier serves: Adam chopped a lot on serve (backspin); Alex also had a curve serve.
-const CHOP_SERVE = { Adam: 0.30 }, CURVE_SERVE = { Alex: 0.15 };
-const CHOP_SERVE_BITE = 0.06, CURVE_SERVE_BITE = 0.08;
+const CHOP_SERVE = { Adam: 0.40 }, CURVE_SERVE = { Alex: 0.25 };
+const CHOP_SERVE_BITE = 0.08, CURVE_SERVE_BITE = 0.08;
 PLAYERS.forEach(p => {
   [p.serve, p.wallServe] = SERVES[p.name]; p.wallBite = WALL_SERVE_BITE[p.name];
   p.fastServe = FAST_SERVE[p.name]; p.fastErr = FAST_SERVE_ERR[p.name];
@@ -217,6 +220,7 @@ function pointCons(m, side) {
   let c = m.cons[side];
   if (pl.early && me + them < 8) c += pl.early;
   if (pl.choke && me >= pl.choke.from && me - them >= pl.choke.lead) c -= pl.choke.amt;
+  if (pl.tryhard && me + them >= pl.tryhard.from) c += pl.tryhard.amt;   // Alex puts his foot down halfway through
   return c;
 }
 // In practice Adam and Allen drill one thing: Allen blasts smashes, Adam chops them back.
@@ -248,7 +252,9 @@ function rally(m, server) {
     if (!made) return { winner: 1 - by, shots };
     if (edge || roll) return { winner: by, shots };
     // "bite": how much a player's shots hurt (Adam: steady, no killer shot)
-    inP = n === 0 ? pl.serve + (move === "wallserve" ? pl.wallBite : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) + (move === "chopserve" ? CHOP_SERVE_BITE : 0) + (move === "curveserve" ? CURVE_SERVE_BITE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
+    const th = pl.tryhard && m.s[0] + m.s[1] >= pl.tryhard.from ? pl.tryhard : null;   // Alex turns it up after halfway
+    inP = n === 0 ? pl.serve + (th ? th.serve : 0) + (move === "wallserve" ? pl.wallBite : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) + (move === "chopserve" ? CHOP_SERVE_BITE : 0) + (move === "curveserve" ? CURVE_SERVE_BITE : 0)
+      : MOVES[move].p * (pl.bite ?? 1) * (th ? 1.5 : 1); by = 1 - by;
   }
   return { winner: by, shots };
 }
