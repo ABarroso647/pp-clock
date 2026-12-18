@@ -417,8 +417,8 @@ function drawRally(sc, k, t) {
     pixel(x - 1, cur.clip ? 4 : 0, 0xffffff); pixel(x, cur.clip ? 4 : 0, 0xffffff); pixel(x + 1, cur.clip ? 4 : 0, 0xffffff);   // ball hits the wall / clips the net
   }
   if (cur.edge && p > 0.84 && p < 0.95) { const ex = cur.by === 0 ? TABLE_R : TABLE_L; pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff); }   // clips the far table edge
-  // ball colour says the shot: smash red-orange, chop icy blue, curve violet, snake green, fast serve yellow
-  pixel(x, y, { smash: 0xff5020, chop: 0x80d0ff, curve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050 }[cur.move] ?? 0xffa040);
+  // ball colour says the shot: smash (and the fast roller) red-orange, chop icy blue, curve violet, snake green, fast serve yellow
+  pixel(x, y, cur.roll ? 0xff5020 : { smash: 0xff5020, chop: 0x80d0ff, curve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050 }[cur.move] ?? 0xffa040);
 }
 function drawScore(m, t) {
   drawTable(m, t);
