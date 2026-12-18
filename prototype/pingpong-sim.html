@@ -165,8 +165,8 @@ const PLAYERS = [
     traits: "Gets everything back, and his wall serve (fast off the wall) is a real weapon. Number 2 most of the term; owns Allen.",
     head: ["..HHHH..", ".HHHHHH.", "HSSSSSSH", "SSESSESS", "HSSSsSSH", "HSHHHHSH", ".HSmmSH.", ".VHHHHV."] },   // beard, black tee
   { name: "Adam", colour: 0x5a8cff, grip: "left-handed · backhand only", cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, choke: { lead: 2, from: 8, amt: 0.012 },
-    mv: { chop: .78, curve: .12, wall: .10 },
-    traits: "Left-handed, backhand only, extremely defensive: chops nearly everything with a bit of curve (spin off the backhand), never smashes, no killer shot, so long rallies. Good serve, and now and then a fast one that just rolls past for an ace. Consistent, but has bottled a lead (even against Alex).",
+    mv: { normal: .22, chop: .60, curve: .10, wall: .08 },
+    traits: "Left-handed, backhand only, extremely defensive: mostly chops, with a flat backhand and a bit of curve off the backhand; never smashes, no killer shot, so long rallies. Good serve, and now and then a fast one that just rolls past for an ace. Consistent, but has bottled a lead (even against Alex).",
     headThen: [".hHhHhH.", "HhHHhHhH", "HHSSSSHH", "hSESSESh", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"],   // the curly years
     head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut now, blue hoodie
   { name: "Allen", colour: 0xffd000, grip: "penhold (Chinese grip)", pen: true, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
@@ -174,12 +174,12 @@ const PLAYERS = [
     traits: "Smashes everything (never chops) and misses a lot of them. Very high highs, very low lows. Flies out to early leads, then throws them.",
     head: ["..JJJJ..", "JJJJSJJJ", "JJSSSSJJ", "SUEUUEUS", ".SSSsSS.", ".SWWWWS.", "..SSSS..", "SSWWWWSS"] },  // gold glasses, tank top
   { name: "Adrian", colour: 0xc8a050, grip: "shakehand", cons: 0.927, ret: 0.50, comp: 0.22, form: 0.012,
-    mv: { normal: .80, chop: .10, wall: .10 },
-    traits: "Bog standard. A bit below Adam and Allen, can still take games off them.",
+    mv: { normal: .85, smash: .15 },
+    traits: "Bog standard: flat shots and the odd smash, no chop and no wall. A bit below Adam and Allen, can still take games off them.",
     head: ["..HHHH..", ".HHHHHH.", ".HSSSSH.", ".SESSES.", ".SSSsSS.", ".SWWWWS.", "..SSSS..", ".wwwYww."] },  // heather-grey Abercrombie-type tee, chain
   { name: "Cameron", colour: 0x9aa0a8, grip: "shakehand", cons: 0.900, ret: 0.40, comp: 0.10, form: 0.012,
-    mv: { normal: .85, wall: .15 },
-    traits: "Bog standard, all black, last on the ladder. Has a puncher's chance.",
+    mv: { normal: 1 },
+    traits: "Bog standard, all black, flat shots only (no wall), last on the ladder. Has a puncher's chance.",
     head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
 ];
 const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: { p: 0, e: 0.10 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, snake: { p: 0.12, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 } };
