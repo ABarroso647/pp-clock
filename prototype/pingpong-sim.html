@@ -212,13 +212,15 @@ function pointCons(m, side) {
   if (pl.choke && me >= pl.choke.from && me - them >= pl.choke.lead) c -= pl.choke.amt;
   return c;
 }
+// In practice Adam and Allen drill one thing: Allen blasts smashes, Adam chops them back.
+const PRACTICE_MV = { Allen: { smash: 1 }, Adam: { chop: 1 } };
 function rally(m, server) {
   const shots = [], cons = [pointCons(m, 0), pointCons(m, 1)]; let by = server, inP = 0;
   for (let n = 0; n < 60; n++) {
     const pl = PLAYERS[m.p[by]];
     let move;
     if (n === 0) { const r = Math.random(); move = r < pl.wallServe ? "wallserve" : r < pl.wallServe + pl.fastServe ? "fastserve" : "serve"; }
-    else move = pickMove(pl.mv);
+    else move = pickMove(m.practice && PRACTICE_MV[pl.name] || pl.mv);
     const err = move === "smash" && pl.smashErr != null ? pl.smashErr : move === "fastserve" ? pl.fastErr : MOVES[move].e;
     // serves almost always go in (fast serves are the gamble); every extra shot adds pressure so rallies stay ping-pong length
     const pMake = n === 0 ? Math.min(0.998, cons[by] + 0.06) - err : cons[by] - err - inP * (1 - pl.ret) - n * RALLY_PRESSURE * (1 - pl.comp);
@@ -261,7 +263,7 @@ function chooseChallenge() {
   if (L.queued) { const q = L.queued; L.queued = null; return q; }
   // Allen's habit: win a challenge, go straight for the next one up (beat Adam → Max, beat Max → Alex)
   if (L.last && L.last.climbed && PLAYERS[L.last.winner].name === "Allen" && legal(L.last.winner) >= 0 && Math.random() < 0.9) return [L.last.winner, legal(L.last.winner), false];
-  // Adam and Allen practise against each other a lot; practice doesn't move the ladder
+  // Adam and Allen practise against each other a lot (Allen smashing, Adam chopping back); practice doesn't move the ladder
   if (Math.random() < 0.2) return Math.random() < 0.5 ? [byName("Adam"), byName("Allen"), true] : [byName("Allen"), byName("Adam"), true];
   const pool = PLAYERS.map((p, i) => [i, legal(i) >= 0 ? KEEN[p.name] : 0]).filter(([, w]) => w > 0);
   let x = Math.random() * pool.reduce((s, [, w]) => s + w, 0);
