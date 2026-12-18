@@ -318,7 +318,7 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
   return [x, y];
 }
 function drawTable(m, t) {
-  for (let x = TABLE_L; x <= TABLE_R; x++) { pixel(x, 6, 0x0a3a90); pixel(x, 0, 0x242424); }   // table, and the wall along the top
+  for (let x = TABLE_L; x <= TABLE_R; x++) { pixel(x, 6, 0x0a3a90); pixel(x, 0, 0x6a2c00); }   // table, and the (orange) wall along the top
   pixel(TABLE_L, 6, 0xffffff); pixel(TABLE_R, 6, 0xffffff); pixel(NET, 4, PAL.w); pixel(NET, 5, PAL.w); pixel(NET + 1, 4, PAL.w); pixel(NET + 1, 5, PAL.w);
   pixel(11, 7, PAL.k); pixel(20, 7, PAL.k);
   head(m.p[0], 0, 0, t); head(m.p[1], 24, 0, t, { flipX: true });
