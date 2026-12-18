@@ -182,21 +182,28 @@ const PLAYERS = [
     traits: "Bog standard, all black, flat shots only (no wall), and his fast serve almost never lands. Last on the ladder. Has a puncher's chance.",
     head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
 ];
-const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: { p: 0, e: 0.10 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, snake: { p: 0.12, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 } };
+const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: { p: 0, e: 0.10 }, chopserve: { p: 0, e: 0.015 }, curveserve: { p: 0, e: 0.025 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, snake: { p: 0.12, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 } };
 const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
 // Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
-// Alex had by far the best serve, Max and Adam next; wall serves were huge for everyone.
-const SERVES = { Alex: [0.30, 0.55], Max: [0.20, 0.55], Adam: [0.20, 0.45], Allen: [0.10, 0.35], Adrian: [0.08, 0], Cameron: [0.06, 0] };   // Adrian & Cameron don't use the wall, even on serve
+// Max went to the wall on serve the most, then Alex; Adam chopped his serves a lot; Adrian & Cameron never use the wall.
+const SERVES = { Alex: [0.30, 0.50], Max: [0.20, 0.65], Adam: [0.20, 0.45], Allen: [0.10, 0.25], Adrian: [0.08, 0], Cameron: [0.06, 0] };
 // How much a wall serve hurts: Max's was a real weapon off the wall (and fast off it), Adam could sting too.
 const WALL_SERVE_BITE = { Alex: 0.14, Max: 0.18, Adam: 0.14, Allen: 0.10, Adrian: 0.08, Cameron: 0.08 };
-// Fast serves: the gamble behind the faults. Mostly Allen tried to blitz them and faulted plenty; Adam occasionally
-// blasted one that just rolled past for an ace.
-const FAST_SERVE = { Alex: 0.08, Max: 0.08, Adam: 0.10, Allen: 0.22, Adrian: 0.06, Cameron: 0.06 };
+// Fast serves: the gamble behind the faults. Allen and Alex tried to blitz them a lot; Adam occasionally blasted one
+// that just rolled past for an ace.
+const FAST_SERVE = { Alex: 0.16, Max: 0.08, Adam: 0.10, Allen: 0.22, Adrian: 0.06, Cameron: 0.06 };
 // How well each of you landed it when you tried: Alex and Max most consistent, Adam more reliable than Allen, Adrian ok,
 // Cameron almost never got it in.
 const FAST_SERVE_ERR = { Alex: 0.04, Max: 0.04, Adam: 0.07, Allen: 0.10, Adrian: 0.12, Cameron: 0.22 };
 const FAST_SERVE_BITE = 0.10;   // extra pressure when a fast serve lands
-PLAYERS.forEach(p => { [p.serve, p.wallServe] = SERVES[p.name]; p.wallBite = WALL_SERVE_BITE[p.name]; p.fastServe = FAST_SERVE[p.name]; p.fastErr = FAST_SERVE_ERR[p.name]; });
+// Heavier serves: Adam chopped a lot on serve (backspin); Alex also had a curve serve.
+const CHOP_SERVE = { Adam: 0.30 }, CURVE_SERVE = { Alex: 0.15 };
+const CHOP_SERVE_BITE = 0.06, CURVE_SERVE_BITE = 0.08;
+PLAYERS.forEach(p => {
+  [p.serve, p.wallServe] = SERVES[p.name]; p.wallBite = WALL_SERVE_BITE[p.name];
+  p.fastServe = FAST_SERVE[p.name]; p.fastErr = FAST_SERVE_ERR[p.name];
+  p.chopServe = CHOP_SERVE[p.name] || 0; p.curveServe = CURVE_SERVE[p.name] || 0;
+});
 let curlyAdam = true;   // back then Adam had curly hair; the toggle swaps his head
 const head = (i, x, y, t, o = {}) => spr(x, y, curlyAdam && PLAYERS[i].headThen ? PLAYERS[i].headThen : PLAYERS[i].head, { ...o, map: { ...(o.map || {}), ...((t + i * 977) % 4300 < 130 ? { E: "s" } : {}) } });
 
@@ -219,7 +226,10 @@ function rally(m, server) {
   for (let n = 0; n < 60; n++) {
     const pl = PLAYERS[m.p[by]];
     let move;
-    if (n === 0) { const r = Math.random(); move = r < pl.wallServe ? "wallserve" : r < pl.wallServe + pl.fastServe ? "fastserve" : "serve"; }
+    if (n === 0) {
+      const r = Math.random(), w = pl.wallServe, f = w + pl.fastServe, c = f + pl.chopServe, cu = c + pl.curveServe;
+      move = r < w ? "wallserve" : r < f ? "fastserve" : r < c ? "chopserve" : r < cu ? "curveserve" : "serve";
+    }
     else move = pickMove(m.practice && PRACTICE_MV[pl.name] || pl.mv);
     const err = move === "smash" && pl.smashErr != null ? pl.smashErr : move === "fastserve" ? pl.fastErr : MOVES[move].e;
     // serves almost always go in (fast serves are the gamble); every extra shot adds pressure so rallies stay ping-pong length
@@ -238,7 +248,7 @@ function rally(m, server) {
     if (!made) return { winner: 1 - by, shots };
     if (edge || roll) return { winner: by, shots };
     // "bite": how much a player's shots hurt (Adam: steady, no killer shot)
-    inP = n === 0 ? pl.serve + (move === "wallserve" ? pl.wallBite : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
+    inP = n === 0 ? pl.serve + (move === "wallserve" ? pl.wallBite : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) + (move === "chopserve" ? CHOP_SERVE_BITE : 0) + (move === "curveserve" ? CURVE_SERVE_BITE : 0) : MOVES[move].p * (pl.bite ?? 1); by = 1 - by;
   }
   return { winner: by, shots };
 }
@@ -303,7 +313,7 @@ function startPoint(m) {
 function endPoint(m, r) {
   m.s[r.winner]++;
   const last = r.shots[r.shots.length - 1], who = PLAYERS[m.p[last.by]].name;
-  log(`${r.shots.map(s => PLAYERS[m.p[s.by]].name[0] + ":" + s.move + (s.edge || s.roll ? "!" : "")).join(" ")}  → ${who} ${last.roll ? "off the wall and it rolls dead on the table" : last.edge ? "clips the table edge and it drops (sorry)" : last.move === "serve" || last.move === "wallserve" || last.move === "fastserve" ? "faults the serve" : last.miss === "net" ? "into the net" : "long"} · ${m.s[0]}-${m.s[1]}`);
+  log(`${r.shots.map(s => PLAYERS[m.p[s.by]].name[0] + ":" + s.move + (s.edge || s.roll ? "!" : "")).join(" ")}  → ${who} ${last.roll ? "off the wall and it rolls dead on the table" : last.edge ? "clips the table edge and it drops (sorry)" : ["serve", "wallserve", "fastserve", "chopserve", "curveserve"].includes(last.move) ? "faults the serve" : last.miss === "net" ? "into the net" : "long"} · ${m.s[0]}-${m.s[1]}`);
   if (over(m)) return endMatch(m);
   // the LED's play-by-play: notable points get a one-word call-out in the point winner's colour before the score
   const call = callout(r), toScore = () => { scene = { kind: "score", m, dur: 900, next: () => startPoint(m) }; };
@@ -311,7 +321,7 @@ function endPoint(m, r) {
 }
 function callout(r) {
   const n = r.shots.length, last = r.shots[n - 1], prev = r.shots[n - 2];
-  if (last.move === "serve" || last.move === "wallserve" || last.move === "fastserve") return "FAULT";
+  if (["serve", "wallserve", "fastserve", "chopserve", "curveserve"].includes(last.move)) return "FAULT";
   if (r.shots.some(s => s.clip || s.edge)) return "SORRY!";   // nicked the net and it went over, or caught the table edge and dropped
   if (r.shots.some(s => s.roll)) return "ROLLER!";            // came off the wall and rolled dead on the table
   if (n === 2) return prev.move === "wallserve" ? "WALL ACE" : "ACE!";
@@ -337,7 +347,7 @@ function endMatch(m) {
 
 // ── drawing each scene ──
 const TABLE_L = 9, TABLE_R = 22, NET = 15;
-const SHOT_MS = { serve: 800, wallserve: 520, fastserve: 520, normal: 650, chop: 820, curve: 720, snake: 780, wall: 820, smash: 330 };   // wall serves were fast, like a serve-smash
+const SHOT_MS = { serve: 800, wallserve: 520, fastserve: 520, chopserve: 760, curveserve: 700, normal: 650, chop: 820, curve: 720, snake: 780, wall: 820, smash: 330 };   // wall serves were fast, like a serve-smash
 const shotMs = s => (s.roll ? SHOT_MS.smash : SHOT_MS[s.move]) * (s.made ? 1 : 1.1);   // a roller flies as fast as a smash
 function spline(pts, p) {   // smooth Catmull-Rom through [p, y] keyframes
   const n = pts.length; let i = 0; while (i < n - 2 && p > pts[i + 1][0]) i++;
@@ -357,6 +367,8 @@ const ARCS = {
   wallserve: [[0, 4], [0.14, 5], [0.32, 0], [0.50, 2.4], [0.74, 5], [1, 4.2]],
   serve:     [[0, 4], [0.13, 5], [0.33, 1.4], [0.50, 2.2], [0.72, 5], [1, 4.2]],
   fastserve: [[0, 4], [0.12, 5], [0.30, 1.2], [0.50, 1.9], [0.66, 5], [1, 4.2]],
+  chopserve: [[0, 4], [0.14, 5], [0.30, 2.6], [0.50, 2.6], [0.70, 5], [1, 4.2]],      // heavy chopped serve: low, short
+  curveserve: [[0, 4], [0.13, 5], [0.32, 1.2], [0.50, 2.2], [0.62, 3.4], [0.74, 5], [1, 4.2]],   // curves in, dips late
   smash:     [[0, 1], [0.20, 0.7], [0.50, 1.8], [0.64, 5], [1, 4.2]],
   clip:      [[0, 4], [0.30, 1.6], [0.50, 4.0], [0.62, 3.2], [0.74, 5], [1, 4.2]],    // nicks the net top and goes over
   edge:      [[0, 4], [0.35, 1.0], [0.66, 2.4], [0.86, 5], [0.94, 5], [1, 8.5]],      // catches the far table edge and drops
@@ -428,7 +440,7 @@ function drawRally(sc, k, t) {
   }
   if (cur.edge && p > 0.84 && p < 0.95) { const ex = cur.by === 0 ? TABLE_R : TABLE_L; pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff); }   // clips the far table edge
   // ball colour says the shot: smash (and the fast roller) red-orange, chop icy blue, curve violet, snake green, fast serve yellow
-  pixel(x, y, cur.roll ? 0xff5020 : { smash: 0xff5020, chop: 0x80d0ff, curve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050 }[cur.move] ?? 0xffa040);
+  pixel(x, y, cur.roll ? 0xff5020 : { smash: 0xff5020, chop: 0x80d0ff, chopserve: 0x80d0ff, curve: 0xc080ff, curveserve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050 }[cur.move] ?? 0xffa040);
 }
 function drawScore(m, t) {
   drawTable(m, t);
@@ -554,6 +566,8 @@ const DEMOS = [
   ["Flat return off the wall", "wall", { m: [0, 3], by: 1 }],
   ["Off the wall, rolls dead: “roller!”", "wall", { m: [0, 3], by: 1, roll: true }],
   ["Serve", "serve", { m: [0, 3], by: 0 }],
+  ["Adam's chopped serve", "chopserve", { m: [2, 1], by: 0 }],
+  ["Alex's curve serve", "curveserve", { m: [0, 3], by: 0 }],
   ["Wall serve (fast)", "wallserve", { m: [0, 3], by: 0 }],
   ["Fast serve (Allen's gamble: can fault)", "fastserve", { m: [3, 1], by: 0 }],
   ["Fast serve fault", "fastserve", { m: [3, 1], by: 0, fault: true }],
