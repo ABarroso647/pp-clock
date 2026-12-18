@@ -493,10 +493,7 @@ function drawRally(sc, k, t) {
   const wallHit = (cur.move === "wall" || cur.move === "wallserve") && p > 0.27 && p < 0.95;
   const hx = cur.by === 0 ? 13 : 18;
   const env = p < 0.42 ? Math.sin(Math.PI / 2 * clamp((p - 0.27) / 0.15, 0, 1)) : Math.cos(Math.PI / 2 * clamp((p - 0.42) / 0.53, 0, 1));
-  let [x, y] = ballAt(cur, p);
-  if (wallHit) {   // the ball sinks into the crater while it presses on the wall, then springs back out
-    y += env * 2.4 * Math.exp(-((x - hx) * (x - hx)) / 16) * clamp(1 - (p - 0.32) / 0.2, 0, 1);
-  }
+  let [x, y] = ballAt(cur, p);   // the ball stays on its own bounce path — the wall dents beneath it so you see the impact
   // dotted trails behind the trick shots show the shape of the flight (curve, snake, smash)
   const TR = { smash: [[0.12, 0x9a3a10], [0.24, 0x502008]], curve: [[0.05, 0x7040a0], [0.10, 0x4a2880], [0.15, 0x2c1850]], snake: [[0.05, 0x30b050], [0.10, 0x1c7838], [0.15, 0x0e3c20]] };
   for (const [dp, col] of TR[cur.move] || []) { const [tx, ty] = ballAt(cur, Math.max(0, p - dp)); pixel(tx, ty, col); }
