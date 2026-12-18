@@ -366,7 +366,7 @@ function drawScore(m, t) {
   if (m.s[0] >= 10 && m.s[1] >= 10 && !over(m)) {   // 10-10 and beyond: DEUCE / ADV <name> instead of the numbers
     clear();
     const lead = m.s[0] === m.s[1] ? -1 : m.s[0] > m.s[1] ? 0 : 1;
-    let s = lead < 0 ? "DEUCE" : "ADV " + NAME(m.p[lead]); if (text_ink_width(s) > 32) s = NAME(m.p[lead]) + "!";
+    let s = lead < 0 ? "DEUCE" : "ADV " + NAME(m.p[lead]); if (text_ink_width(s) > 32) s = NAME(m.p[lead]);   // too long for ADV: the name alone, in their colour
     text(centre(s), 6, s, lead < 0 ? 0xffffff : COL(m.p[lead]));
   }
 }
@@ -379,11 +379,14 @@ const BIG = {   // 3x7 block digits for the big moments
 };
 const big = (s, c) => { let x = (32 - (s.length * 4 - 1)) >> 1; for (const ch of s) { BIG[ch].forEach((r, j) => [...r].forEach((v, i) => v === "#" && pixel(x + i, j, c))); x += 4; } };
 const bigFits = s => s.length * 4 - 1 <= 32;
+// narrower cut: drop the middle column of every 3-wide letter, so "ICE BATH!" is 23 px instead of 35 and fits the panel
+const SMALL2 = Object.fromEntries(Object.entries(BIG).map(([ch, rows]) => [ch, rows.map(r => r.length === 3 ? r[0] + r[2] : r)]));
+const big2 = (s, c) => { const w = s.length * 3 - 1; let x = (32 - w) >> 1; for (const ch of s) { SMALL2[ch].forEach((r, j) => [...r].forEach((v, i) => v === "#" && pixel(x + i, j, c))); x += 3; } };
 // The big moment when Alex loses, in four beats: ICE BATH! (full height) → a splash → Alex sinks in, shivers and
 // turns blue while ice and cold air drift past → LOST TO <name>. About 15 s on the clock.
 function drawIceBath(k, t) {
   const alex = PLAYERS.findIndex(p => p.name === "Alex");
-  if (k < 2600) { if (Math.floor(k / 260) % 2 === 0) big("ICE BATH!", 0x9ad0ff); return; }   // flash from the scene clock, so it never freezes blank
+  if (k < 2600) { if (Math.floor(k / 260) % 2 === 0) big2("ICE BATH!", 0x9ad0ff); return; }   // 5 flashes, 260 ms each, starting lit
   const k2 = k - 2600;
   if (k2 < 700) {                                    // he drops in: splash
     head(alex, 12, -4 + Math.round(k2 / 700 * 3), t, { map: { m: "W" } });
