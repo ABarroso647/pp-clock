@@ -141,7 +141,9 @@ function spr(x, y, rows, o = {}) {
   for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
     let ch = rows[j][o.flipX ? rows[j].length - 1 - i : i]; if (ch === ".") continue;
     if (o.map && o.map[ch]) ch = o.map[ch];
-    pixel(x + i, y + j, o.dim ? scale(PAL[ch], o.dim) : PAL[ch]);
+    let c = null;   // (o.cold handled below)
+    if (o.cold) c = mixc(PAL[ch], (ch === "S" || ch === "s" || ch === "E") ? 0x70b0ff : PAL[ch], o.cold);
+    pixel(x + i, y + j, o.dim ? scale(c ?? PAL[ch], o.dim) : c ?? PAL[ch]);
   }
 }
 // Stats are tuned with a Monte Carlo so the long-run head-to-heads land near how the term went:
@@ -295,8 +297,8 @@ function endMatch(m) {
   const pieces = [[NAME(res.win), COL(res.win)], [" WINS " + hi + "-" + lo + " · ", 0xffffff], [res.practice ? "PRACTICE" : res.climbed ? "NOW " + rk : "DEFENDS " + rk, 0xffd000]];
   const after = () => { const lp = ladderPieces(); scene = { kind: "banner", pieces: lp, dur: marqueePiecesMs(lp), next: startMatch }; };
   const alexLost = PLAYERS[res.lose].name === "Alex";
-  if (alexLost) log("ALEX LOST. Ice bath.");
-  scene = { kind: "result", m, pieces, dur: 1200 + marqueePiecesMs(pieces), next: alexLost ? () => { scene = { kind: "icebath", dur: 7000, next: after }; } : after };
+  if (alexLost) { log("ALEX LOST. Ice bath."); iceLoser = NAME(res.win); }
+  scene = { kind: "result", m, pieces, dur: 1200 + marqueePiecesMs(pieces), next: alexLost ? () => { scene = { kind: "icebath", dur: 15000, next: after }; } : after };
   renderTables();
 }
 
@@ -368,16 +370,39 @@ function drawScore(m, t) {
     text(centre(s), 6, s, lead < 0 ? 0xffffff : COL(m.p[lead]));
   }
 }
+const BIG = {   // 3x7 block digits for the big moments
+  A: ["###", "#.#", "#.#", "###", "#.#", "#.#", "#.#"], B: ["##.", "#.#", "#.#", "##.", "#.#", "#.#", "##."], C: [".##", "#..", "#..", "#..", "#..", "#..", ".##"],
+  E: ["###", "#..", "#..", "##.", "#..", "#..", "###"], H: ["#.#", "#.#", "#.#", "###", "#.#", "#.#", "#.#"], I: ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
+  L: ["#..", "#..", "#..", "#..", "#..", "#..", "###"], M: ["#.#", "###", "###", "#.#", "#.#", "#.#", "#.#"], O: ["###", "#.#", "#.#", "#.#", "#.#", "#.#", "###"],
+  S: ["###", "#..", "#..", "###", "..#", "..#", "###"], T: ["###", ".#.", ".#.", ".#.", ".#.", ".#.", ".#."], U: ["#.#", "#.#", "#.#", "#.#", "#.#", "#.#", "###"],
+  D: ["##.", "#.#", "#.#", "#.#", "#.#", "#.#", "##."], "!": ["#.#", "#.#", "#.#", ".#.", ".#.", "...", ".#."], " ": ["...", "...", "...", "...", "...", "...", "..."],
+};
+const big = (s, c) => { let x = (32 - (s.length * 4 - 1)) >> 1; for (const ch of s) { BIG[ch].forEach((r, j) => [...r].forEach((v, i) => v === "#" && pixel(x + i, j, c))); x += 4; } };
+const bigFits = s => s.length * 4 - 1 <= 32;
+// The big moment when Alex loses, in four beats: ICE BATH! (full height) → a splash → Alex sinks in, shivers and
+// turns blue while ice and cold air drift past → LOST TO <name>. About 15 s on the clock.
 function drawIceBath(k, t) {
   const alex = PLAYERS.findIndex(p => p.name === "Alex");
-  const sink = Math.min(1, Math.floor(k / 1200)), shiver = Math.floor(t / 70) % 2;
-  head(alex, 12 + shiver, sink - 1, t, { map: { m: Math.floor(t / 120) % 2 ? "W" : "m" } });   // up to his chin, teeth chattering
+  if (k < 2600) { if (Math.floor(k / 260) % 2 === 0) big("ICE BATH!", 0x9ad0ff); return; }   // flash from the scene clock, so it never freezes blank
+  const k2 = k - 2600;
+  if (k2 < 700) {                                    // he drops in: splash
+    head(alex, 12, -4 + Math.round(k2 / 700 * 3), t, { map: { m: "W" } });
+    for (let i = 0; i < 10; i++) { const q = (k2 / 700) * 1.2 - i * 0.07; if (q > 0 && q < 1) pixel(8 + i * 1.8 + (i % 2 ? 1 : -1) * q * 3, 6 - Math.sin(q * Math.PI) * (3 + i % 3), 0x9ad0ff); }
+    rect_fill(5, 7, 22, 1, 0x1060c0); return;
+  }
+  const cold = clamp((k2 - 700) / 7000, 0, 1);       // the longer he sits, the colder
+  const shiver = Math.floor(t / 55) % 2;
+  head(alex, 12 + shiver, cold > 0.6 ? 1 : 0, t, { cold, map: { m: Math.floor(t / 90) % 2 ? "W" : "m" } });   // shivering, teeth chattering, going blue
   for (let x = 6; x <= 25; x++) pixel(x, 5, PAL.K);
   rect_fill(7, 6, 18, 2, 0x1060c0);
-  for (let i = 0; i < 6; i++) pixel(8 + (i * 7) % 16, 6 + (i % 2), 0xe0f4ff);                 // ice cubes
-  [4, 27, 30].forEach((x, i) => { const q = ((t / 900) + i / 3) % 1; pixel(x, 4 - q * 4, scale(PAL.Z, 1 - q)); });   // cold steam
-  if (k > 3000) { const pieces = [["ALEX LOST. ICE BATH TIME", 0x9ad0ff]]; rect_fill(0, 0, 32, 8, 0); marquee(pieces, k - 3000); }
+  for (let i = 0; i < 6; i++) { const q = ((t / 1400) + i * 0.37) % 1; pixel(8 + (i * 7) % 16 + Math.round(q * 2), 6 + (i % 2), 0xe0f4ff); }   // ice cubes bobbing
+  for (let i = 0; i < 7; i++) { const q = ((t / 800) + i * 0.61) % 1, x = 2 + (i * 11) % 29; if (x < 11 || x > 20) pixel(x, 4 - q * 5, scale(PAL.Z, 1 - q)); }   // cold air
+  if (cold > 0.7) for (let i = 0; i < 4; i++) if (tick(t + i * 150, 300)) { const x = 5 + i * 7; pixel(x, 1, 0xe0f4ff); pixel(x + 1, 1, 0xe0f4ff); pixel(x, 2, 0xe0f4ff); pixel(x + 1, 2, 0xe0f4ff); }   // frost creeping in
+  if (k > 11200) { rect_fill(0, 0, 32, 8, 0); marquee([["ALEX LOST TO " + iceLoser + " · ICE BATH · ", 0x9ad0ff], ["BRRR", 0xffffff]], k - 11200); }
 }
+let iceLoser = "";
+const mixc = (a, b, k) => rgb(Math.round(((a >> 16) & 255) * (1 - k) + ((b >> 16) & 255) * k), Math.round(((a >> 8) & 255) * (1 - k) + ((b >> 8) & 255) * k), Math.round((a & 255) * (1 - k) + (b & 255) * k));
+const tick = (t, ms) => Math.floor(t / ms) % 2 === 1;
 function drawLineup(t) {   // everyone side by side, panning when they don't fit
   const gap = 1, w = PLAYERS.length * 8 + (PLAYERS.length - 1) * gap, x0 = w <= 32 ? (32 - w) >> 1 : -Math.round((Math.sin(t / 1600) * 0.5 + 0.5) * (w - 32));
   PLAYERS.forEach((_, i) => head(i, x0 + i * (8 + gap), 0, t));
