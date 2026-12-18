@@ -227,21 +227,21 @@ class PingPong
     var x1 = 0
     var y1 = 0
     if typ == 0
-      if i == 0 x0 = rx; y0 = 6; x1 = mid; y1 = 5
+      if i == 0 x0 = rx; y0 = 7; x1 = mid; y1 = 5
       else x0 = mid; y0 = 5; x1 = cx; y1 = 4 end
     elif typ == 1
-      if i == 0 x0 = rx; y0 = 6; x1 = mid; y1 = 7
+      if i == 0 x0 = rx; y0 = 7; x1 = mid; y1 = 7
       else x0 = mid; y0 = 7; x1 = cx; y1 = 5 end
     elif typ == 2
-      if i == 0 x0 = rx; y0 = 5; x1 = mid; y1 = 4
+      if i == 0 x0 = rx; y0 = 7; x1 = mid; y1 = 4
       elif i == 1 x0 = mid; y0 = 4; x1 = cx; y1 = 4
       else x0 = cx; y0 = 4; x1 = cx; y1 = 3 end
     elif typ == 3
-      if i == 0 x0 = rx; y0 = 6; x1 = mid; y1 = 2
+      if i == 0 x0 = rx; y0 = 7; x1 = mid; y1 = 2
       elif i == 1 x0 = mid; y0 = 2; x1 = cx; y1 = 2
       else x0 = cx; y0 = 2; x1 = cx; y1 = 1 end
     else
-      if i == 0 x0 = rx; y0 = 4; x1 = mid; y1 = 2
+      if i == 0 x0 = rx; y0 = 7; x1 = mid; y1 = 2
       elif i == 1 x0 = mid; y0 = 2; x1 = cx; y1 = 2
       else x0 = cx; y0 = 2; x1 = cx; y1 = 1 end
     end

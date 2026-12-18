@@ -469,8 +469,8 @@ function drawRally(sc, k, t) {
     const rx = hb + (P.lefty ? 6 : 1), mid = Math.round((rx + cx) / 2), sm = cur && cur.by === side && cur.move === "smash";
     // Allen's penhold sits higher and flicks forward; everyone else swings to the ball
     const scoopShot = cur && cur.by === side && (cur.move === "delay" || cur.move === "snake") && !cur.clip && !cur.edge;   // waits, dips low, scoops
-    const path = scoopShot ? [[rx, 6], [mid, 7], [cx, 5]] : sm ? (P.pen ? [[rx, 4], [mid, 2], [cx, 2], [cx, 1]] : [[rx, 6], [mid, 2], [cx, 2], [cx, 1]])
-      : P.pen ? [[rx, 5], [mid, 4], [cx, 4], [cx, 3]] : [[rx, 6], [mid, 5], [cx, 4]];
+    const path = scoopShot ? [[rx, 7], [mid, 7], [cx, 5]] : sm ? (P.pen ? [[rx, 7], [mid, 2], [cx, 2], [cx, 1]] : [[rx, 7], [mid, 2], [cx, 2], [cx, 1]])
+      : P.pen ? [[rx, 7], [mid, 4], [cx, 4], [cx, 3]] : [[rx, 7], [mid, 5], [cx, 4]];
     let u = 0;   // 0 = rest, 1 = contact
     if (cur && cur.by === side) {
       if (scoopShot) {
