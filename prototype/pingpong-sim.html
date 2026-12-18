@@ -397,6 +397,13 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
     const y = p < 0.86 ? spline(ARCS.roll, p) : 5 + (p - 0.86) / 0.14 * 3.5;
     return [X(q), y];
   }
+  // A net miss: the ball loops into the net face/top (meets the net column at row 4) and drops straight down it.
+  // (No snapping the arc height to the net top, which made it pop up onto the net and slide down.)
+  if (!s.made && s.miss === "net") {
+    const hitX = fromL ? NET : NET + 1;
+    if (p <= 0.55) { const u = p / 0.55; return [fromL ? 8 + u * (hitX - 8) : 23 - u * (23 - hitX), 4 - Math.sin(Math.PI * u) * 2.2]; }
+    return [hitX, 4.2 + (p - 0.55) / 0.45 * 3.0];
+  }
   // The delayed return and Alex's snake begin with a wait: the ball hangs just off the end of the table while
   // dropping below it (row 7 or so), then the flight is a separate normal-speed segment (p 0..1 after the wait).
   const pf = preFrac(s);
@@ -407,10 +414,7 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
     y = Math.max(0.7, y + Math.sin((p - 0.18) * 20) * 1.25 * Math.sin(Math.PI * Math.min(1, p / 0.85)));   // the weave, damped to zero at the start/end of the flight
     if (p > 0.42 && p < 0.58) y = Math.min(y, 3.2);   // keep it clear of the net as it crosses
   }
-  if (!s.made) {   // misses: into the net, or long past the other end
-    if (s.miss === "net" && (fromL ? x >= NET - 1 : x <= NET + 2)) { x = fromL ? NET - 1 : NET + 2; y = Math.min(7, 4 + Math.max(0, p - 0.5) * 10); }
-    else if (s.miss !== "net" && p > 0.55) { x = X(p) + (fromL ? 1 : -1) * (p - 0.55) * 18; y = 1 + (p - 0.55) * 4; }
-  }
+  if (!s.made && p > 0.55) { x = X(p) + (fromL ? 1 : -1) * (p - 0.55) * 18; y = 1 + (p - 0.55) * 4; }   // long: flies past the far end
   return [x, y];
 }
 function drawTable(m, t) {
@@ -693,6 +697,14 @@ function runTests() {
   const rollEnd = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 1));
   ok("roller reaches the far white end, then rolls off the table and drops", Math.round(rollEdge[0][0]) === TABLE_R && Math.round(rollEdge[1][0]) === TABLE_L && Math.round(rollEdge[0][1]) === 5 && rollEnd[0][1] > 7 && rollEnd[1][1] > 7 && rollEnd[0][0] > TABLE_R && rollEnd[1][0] < TABLE_L,
     `at white end x=${Math.round(rollEdge[0][0])}/${Math.round(rollEdge[1][0])}; ends (${rollEnd[0][0].toFixed(1)}, ${rollEnd[0][1].toFixed(1)})`);
+  // net miss: loops into the net column, hits it at row 4, drops straight down; no height jumps along the way
+  for (const by of [0, 1]) {
+    const s = { by, move: "normal", made: false, miss: "net" }, hitX = by === 0 ? NET : NET + 1;
+    const atHit = ballAt(s, 0.55), end = ballAt(s, 1), start = ballAt(s, 0);
+    let maxStep = 0, prev = ballAt(s, 0); for (let i = 1; i <= 200; i++) { const q = ballAt(s, i / 200); maxStep = Math.max(maxStep, Math.hypot(q[0] - prev[0], q[1] - prev[1])); prev = q; }
+    ok(`net miss ${by ? "R→L" : "L→R"}: goes into the net at row 4, drops down it, no jumps`, Math.round(atHit[0]) === hitX && Math.round(atHit[1]) === 4 && Math.round(end[0]) === hitX && end[1] > 7 && Math.abs(start[1] - 4) < 0.2 && maxStep < 0.6,
+      `hit (${atHit[0].toFixed(1)}, ${atHit[1].toFixed(1)}), ends (${end[0].toFixed(1)}, ${end[1].toFixed(1)}), max step ${maxStep.toFixed(2)}`);
+  }
   const clipMid = ballAt({ by: 0, move: "normal", made: true, miss: null, clip: true }, 0.5);
   ok("net clip touches the net top at the net", Math.round(clipMid[1]) === 4 && Math.round(clipMid[0]) >= NET && Math.round(clipMid[0]) <= NET + 1, `(${clipMid[0].toFixed(1)}, ${clipMid[1].toFixed(1)})`);
   const edgeEnd = ballAt({ by: 0, move: "normal", made: true, miss: null, edge: true }, 1);
