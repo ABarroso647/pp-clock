@@ -379,17 +379,23 @@ function drawRally(sc, k, t) {
   // held in the player's own hand — right-handers (Alex, Max, Adrian, Cameron) on the VIEWER'S LEFT of their face,
   // lefty Adam on the VIEWER'S RIGHT — whichever end of the table they're on. Adam's backhand reaches across;
   // Allen's penhold blade is held upright like a pen by a bare hand; a smash swings up over the head.
-  const hitP = side => cur && cur.by === side && p < 0.3 ? p / 0.3 : -1;
+  // Paddles glide along their path every frame (smoothstep, continuous position) instead of snapping between
+  // 3 key frames: rest → contact over the first 25% of the shot, then back to rest by 55%.
+  const along = (path, u) => {   // point on the polyline, u 0..1 eased
+    u = clamp(u, 0, 1); u = u * u * (3 - 2 * u);
+    const seg = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(seg)), f = seg - i;
+    const [x0, y0] = path[i], [x1, y1] = path[i + 1];
+    return [Math.round(x0 + (x1 - x0) * f), Math.round(y0 + (y1 - y0) * f)];
+  };
+  const hitWin = 0.25, retEnd = 0.55;
   const paddle = side => {
     const P = PLAYERS[m.p[side]], hb = side === 0 ? 0 : 24, cx = side === 0 ? 8 : 23;
-    const rx = hb + (P.lefty ? 6 : 1), q = hitP(side), sm = cur && cur.by === side && cur.move === "smash", mid = Math.round((rx + cx) / 2);
-    const path = sm ? [[rx, 5], [mid, 2], [cx, 1], [cx, 0]] : P.pen ? [[rx, 6], [mid, 5], [cx, 4], [cx, 3]] : [[rx, 6], [mid, 5], [cx, 4]];
-    const f = q < 0 ? 0 : Math.min(path.length - 1, Math.floor(q * path.length));
-    const [x, y] = path[f];
-    if (f > 0) {
-      pixel(path[f - 1][0], path[f - 1][1], 0x601010);                                  // swing trail
-      if (path.length > 3 && f > 1) pixel(path[f - 2][0], path[f - 2][1], 0x300808);
-    }
+    const rx = hb + (P.lefty ? 6 : 1), mid = Math.round((rx + cx) / 2), sm = cur && cur.by === side && cur.move === "smash";
+    const path = sm ? [[rx, 6], [mid, 2], [cx, 1], [cx, 0]] : P.pen ? [[rx, 6], [mid, 5], [cx, 4], [cx, 3]] : [[rx, 6], [mid, 5], [cx, 4]];
+    let u = 0;   // 0 = rest, 1 = contact
+    if (cur && cur.by === side) { if (p < hitWin) u = p / hitWin; else if (p < retEnd) u = 1 - (p - hitWin) / (retEnd - hitWin); }
+    const [x, y] = along(path, u);
+    if (u > 0.03 && u < 0.97) { const [tx, ty] = along(path, Math.max(0, u - 0.22)); pixel(tx, ty, 0x601010); }   // swing trail
     if (P.pen) { pixel(x, y, PAL.R); pixel(x, y - 1, PAL.R); pixel(x, y + 1, 0xe89a6a); }   // upright penhold blade + bare hand
     else { pixel(x, y, PAL.R); pixel(x, y + 1, 0x8a4a10); }                                // blade + wooden handle
   };
