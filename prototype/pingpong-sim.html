@@ -402,13 +402,16 @@ function drawRally(sc, k, t) {
   const paddle = side => {
     const P = PLAYERS[m.p[side]], hb = side === 0 ? 0 : 24, cx = side === 0 ? 8 : 23;
     const rx = hb + (P.lefty ? 6 : 1), mid = Math.round((rx + cx) / 2), sm = cur && cur.by === side && cur.move === "smash";
-    const path = sm ? [[rx, 6], [mid, 2], [cx, 1], [cx, 0]] : P.pen ? [[rx, 6], [mid, 5], [cx, 4], [cx, 3]] : [[rx, 6], [mid, 5], [cx, 4]];
+    // Allen's penhold sits higher, with a chunky 2x2 blade; everyone else has a single-pixel blade + wooden handle
+    const path = sm ? (P.pen ? [[rx, 4], [mid, 2], [cx, 2], [cx, 1]] : [[rx, 6], [mid, 2], [cx, 1], [cx, 0]])
+      : P.pen ? [[rx, 5], [mid, 4], [cx, 4], [cx, 3]] : [[rx, 6], [mid, 5], [cx, 4]];
     let u = 0;   // 0 = rest, 1 = contact
     if (cur && cur.by === side) { if (p < hitWin) u = p / hitWin; else if (p < retEnd) u = 1 - (p - hitWin) / (retEnd - hitWin); }
     const [x, y] = along(path, u);
     if (u > 0.03 && u < 0.97) { const [tx, ty] = along(path, Math.max(0, u - 0.22)); pixel(tx, ty, 0x601010); }   // swing trail
-    if (P.pen) { pixel(x, y, PAL.R); pixel(x, y - 1, PAL.R); pixel(x, y + 1, 0xe89a6a); }   // upright penhold blade + bare hand
-    else { pixel(x, y, PAL.R); pixel(x, y + 1, 0x8a4a10); }                                // blade + wooden handle
+    if (P.pen) {   // penhold: 2x2 red blade held like a pen, bare hand pinching below
+      pixel(x, y, PAL.R); pixel(x + 1, y, PAL.R); pixel(x, y - 1, PAL.R); pixel(x + 1, y - 1, PAL.R); pixel(x, y + 1, 0xe89a6a);
+    } else { pixel(x, y, PAL.R); pixel(x, y + 1, 0x8a4a10); }
   };
   paddle(0); paddle(1);
   if (!cur) return;
