@@ -500,9 +500,9 @@ function drawRally(sc, k, t) {
   if (wallHit) {
     const dip = 2.4 * env;
     for (let x2 = TABLE_L; x2 <= TABLE_R; x2++) {
-      const d = x2 - hx;
-      // the contact spot (d = 0) stays put; the wall around it bends down and away in a wide ring — concave, not a bulge
-      const dy = dip * (1 - Math.exp(-(d * d) / 3)) * Math.exp(-(d * d) / 70);
+      const d = x2 - hx, de = Math.max(0, Math.abs(d) - 1);   // flat 3-block base: cols hx-1, hx, hx+1 stay at the top
+      // the contact spot and its neighbours stay put; the wall outside them bends down and away in a wide ring — concave
+      const dy = dip * (1 - Math.exp(-(de * de) / 2)) * Math.exp(-(de * de) / 70);
       pixel(x2, 0, 0);
       pixel(x2, Math.round(dy), hsv((x2 - TABLE_L) * 20 + t * 1.0, 100, 100));
     }
