@@ -179,7 +179,7 @@ const PLAYERS = [
     head: ["..HHHH..", ".HHHHHH.", ".HSSSSH.", ".SESSES.", ".SSSsSS.", ".SWWWWS.", "..SSSS..", ".wwwYww."] },  // heather-grey Abercrombie-type tee, chain
   { name: "Cameron", colour: 0x9aa0a8, grip: "shakehand", cons: 0.900, ret: 0.40, comp: 0.10, form: 0.012,
     mv: { normal: 1 },
-    traits: "Bog standard, all black, flat shots only (no wall), last on the ladder. Has a puncher's chance.",
+    traits: "Bog standard, all black, flat shots only (no wall), and his fast serve almost never lands. Last on the ladder. Has a puncher's chance.",
     head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
 ];
 const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: { p: 0, e: 0.10 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, snake: { p: 0.12, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 } };
@@ -192,8 +192,11 @@ const WALL_SERVE_BITE = { Alex: 0.14, Max: 0.18, Adam: 0.14, Allen: 0.10, Adrian
 // Fast serves: the gamble behind the faults. Mostly Allen tried to blitz them and faulted plenty; Adam occasionally
 // blasted one that just rolled past for an ace.
 const FAST_SERVE = { Alex: 0.08, Max: 0.08, Adam: 0.10, Allen: 0.22, Adrian: 0.06, Cameron: 0.06 };
+// How well each of you landed it when you tried: Alex and Max most consistent, Adam more reliable than Allen, Adrian ok,
+// Cameron almost never got it in.
+const FAST_SERVE_ERR = { Alex: 0.04, Max: 0.04, Adam: 0.07, Allen: 0.10, Adrian: 0.12, Cameron: 0.22 };
 const FAST_SERVE_BITE = 0.10;   // extra pressure when a fast serve lands
-PLAYERS.forEach(p => { [p.serve, p.wallServe] = SERVES[p.name]; p.wallBite = WALL_SERVE_BITE[p.name]; p.fastServe = FAST_SERVE[p.name]; });
+PLAYERS.forEach(p => { [p.serve, p.wallServe] = SERVES[p.name]; p.wallBite = WALL_SERVE_BITE[p.name]; p.fastServe = FAST_SERVE[p.name]; p.fastErr = FAST_SERVE_ERR[p.name]; });
 let curlyAdam = true;   // back then Adam had curly hair; the toggle swaps his head
 const head = (i, x, y, t, o = {}) => spr(x, y, curlyAdam && PLAYERS[i].headThen ? PLAYERS[i].headThen : PLAYERS[i].head, { ...o, map: { ...(o.map || {}), ...((t + i * 977) % 4300 < 130 ? { E: "s" } : {}) } });
 
@@ -216,7 +219,7 @@ function rally(m, server) {
     let move;
     if (n === 0) { const r = Math.random(); move = r < pl.wallServe ? "wallserve" : r < pl.wallServe + pl.fastServe ? "fastserve" : "serve"; }
     else move = pickMove(pl.mv);
-    const err = move === "smash" && pl.smashErr != null ? pl.smashErr : MOVES[move].e;
+    const err = move === "smash" && pl.smashErr != null ? pl.smashErr : move === "fastserve" ? pl.fastErr : MOVES[move].e;
     // serves almost always go in (fast serves are the gamble); every extra shot adds pressure so rallies stay ping-pong length
     const pMake = n === 0 ? Math.min(0.998, cons[by] + 0.06) - err : cons[by] - err - inP * (1 - pl.ret) - n * RALLY_PRESSURE * (1 - pl.comp);
     let made = Math.random() < pMake, clip = false, miss = null;
