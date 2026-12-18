@@ -44,6 +44,11 @@
     <h1>Gamer House ping pong · ladder sim<span class="tag">PROTOTYPE</span></h1>
     <p class="lead">An engine plays endless challenge-ladder matches between the six of you: games to 11, win by 2, serve switches every 2 points, walls in play. Every shot is rolled from the player's moveset; results drift towards how the term actually went. If Alex ever loses, he goes in the ice bath.</p>
     <div class="device"><canvas id="led" width="1024" height="256"></canvas></div>
+    <div class="btnrow" style="margin-top:10px">
+      <button id="lineup">Show all six</button>
+      <button id="bath">Show the ice bath</button>
+      <button id="resume">Resume the sim</button>
+    </div>
     <div class="card" style="margin-top:14px">
       <h2>Play-by-play</h2>
       <div id="log"></div>
@@ -145,7 +150,7 @@ const PLAYERS = [
   { name: "Alex", colour: 0xffffff, cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006,
     mv: { normal: .35, chop: .25, curve: .25, wall: .10, spike: .05 },
     traits: "Trickster: chops and curves everything, and by far the best serve. Lost to Max twice all term.",
-    head: ["...hh...", "..hHHh..", ".HHSSHH.", "sSESSESs", ".SSSsSS.", ".SmWWmS.", "..SSSS..", ".TTTTTT."] },  // hair spiked up to a point in the middle, white tee
+    head: ["...hh...", "..hHHh..", ".HHSSHH.", "sSESSESs", ".SSSsSS.", ".SSWWSS.", "..SSSS..", ".TTTTTT."] },  // hair spiked up to a point in the middle, white tee
   { name: "Max", colour: 0xff9040, cons: 0.952, ret: 0.90, comp: 0.45, form: 0.008,
     mv: { normal: .60, chop: .15, curve: .05, wall: .10, spike: .10 },
     traits: "Gets everything back. Number 2 most of the term; owns Allen.",
@@ -370,6 +375,10 @@ function drawIceBath(k, t) {
   [4, 27, 30].forEach((x, i) => { const q = ((t / 900) + i / 3) % 1; pixel(x, 4 - q * 4, scale(PAL.Z, 1 - q)); });   // cold steam
   if (k > 3000) { const pieces = [["ALEX LOST. ICE BATH TIME", 0x9ad0ff]]; rect_fill(0, 0, 32, 8, 0); marquee(pieces, k - 3000); }
 }
+function drawLineup(t) {   // everyone side by side, panning when they don't fit
+  const gap = 1, w = PLAYERS.length * 8 + (PLAYERS.length - 1) * gap, x0 = w <= 32 ? (32 - w) >> 1 : -Math.round((Math.sin(t / 1600) * 0.5 + 0.5) * (w - 32));
+  PLAYERS.forEach((_, i) => head(i, x0 + i * (8 + gap), 0, t));
+}
 function draw(t) {
   clear();
   if (!scene) return;
@@ -380,6 +389,7 @@ function draw(t) {
   else if (scene.kind === "call") text(centre(scene.s), 6, scene.s, scene.c);
   else if (scene.kind === "result") { if (k < 1200) { drawScore(scene.m, t); } else marquee(scene.pieces, k - 1200); }
   else if (scene.kind === "icebath") drawIceBath(k, t);
+  else if (scene.kind === "lineup") drawLineup(t);
 }
 
 // ═════════════ render (LED look) ═════════════
@@ -440,6 +450,9 @@ document.getElementById("sim20").onclick = () => {
   renderTables();
 };
 document.getElementById("reset").onclick = () => { newTerm(); scene = null; sceneT = 0; logEl.textContent = ""; renderTables(); };
+document.getElementById("lineup").onclick = () => { scene = { kind: "lineup", dur: 1e9, next: () => {} }; sceneT = 0; };
+document.getElementById("bath").onclick = () => { scene = { kind: "icebath", dur: 1e9, next: () => {} }; sceneT = 0; };
+document.getElementById("resume").onclick = () => { scene = null; sceneT = 0; };
 document.getElementById("queue").onclick = () => {   // a legal challenge (one place up, not blocked) counts for the ladder; anything else is practice
   const a = +document.getElementById("nextA").value, b = +document.getElementById("nextB").value; if (a === b) return;
   const ladder = legal(a) === b; L.queued = [a, b, !ladder]; log(`(queued: ${PLAYERS[a].name} vs ${PLAYERS[b].name}${ladder ? "" : " as practice: you can only challenge one place up"})`);
