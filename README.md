@@ -1,36 +1,65 @@
 # conte_clock
 
-Live YouTube stats for **a friend's channel** on a Ulanzi TC001 (32×8, ESP32) running [AWTRIX NG](https://blueforcer.github.io/awtrix-ng/esp32/guides/scripting/).
+Custom apps for the **Ulanzi TC001** (32×8, ESP32) running [AWTRIX NG](https://blueforcer.github.io/awtrix-ng/).
 
-The clock runs one Berry script (`.ax`) that polls the YouTube Data API v3 and draws everything itself. Settings (refresh interval, colours, popups, API key) are `# @config` fields: AWTRIX web UI → **Apps** → gear on the app's row.
+## Ping pong ladder — `apps/pingpong.ax`
+
+The Gamer House ping pong ladder sim from `prototype/pingpong-sim.html`, ported to one Berry
+script that runs entirely on the clock: challenge ladder, rallies, call-outs, scores, results,
+Alex's ice bath, all drawn on the 32×8 panel.
+
+Settings appear in the web UI under **Apps → gear** on the app's row:
+
+| Setting | Default | What |
+|---|---|---|
+| `speed` | `1` | Simulation speed (`0.5`–`4`) |
+| `curly` | on | Adam's curly hair ("back then"); off = buzzcut |
+
+Installing the script is not flashing firmware — the clock stores scripts itself and keeps them
+across reboots.
+
+### Install on the TC001
+
+1. Open the clock's web UI (its IP, or `http://awtrixng-xxxxxx.local`).
+2. **Scripts** tab → **+** → name it `pingpong` → paste the contents of `apps/pingpong.ax` → **Save**.
+3. It joins the rotation. A red `ERR:` frame's message shows next to the script in that tab.
+
+Or over the LAN (needs `curl` and `jq`):
+
+```sh
+cp .env.example .env              # set AWTRIX_HOST to the clock's IP or awtrixng-xxxxxx.local
+scripts/deploy.sh apps/pingpong.ax
+```
+
+`deploy.sh` installs the script, stops on a compile error, pins it on the panel and prints the
+live pixels.
+
+## Verifier — `node verifier/verify.js`
+
+Compares the Berry app against `prototype/pingpong-sim.html` exactly:
+
+- runs the app in a host Berry interpreter built with the TC001's numeric config
+  (single-precision floats; the first run clones and builds `berry-lang/berry`, pinned),
+  with AWTRIX drawing API stubs that reject non-integer pixel coordinates;
+- runs the prototype JS in a Node `vm` with a minimal DOM stub and the same xorshift32 PRNG;
+- compares **full 32×8 framebuffers** for 559 deterministic scenes (every move, both players,
+  clip/edge/roll/net/long-miss variants, every player's head and paddle, scores and deuce/adv,
+  banners/marquee, every call-out string, all ice-bath phases);
+- compares frame-by-frame pixel hashes, scene kinds and final ladder state over seeded
+  multi-minute simulation runs, plus a forced Alex loss through `result → ice bath → ladder`
+  transition;
+- checks the prototype's own 109 self-tests still pass.
+
+Exits `0` with `PASS`, or non-zero naming the first differing pixel/frame. The Berry build cache
+lives in `verifier/.build/` (gitignored).
 
 ## Layout
 
 ```text
-apps/        Berry apps that get installed on the clock (*.ax)
-prototype/   throwaway browser simulator for picking a design
-scripts/     deploy.sh: install, check compile errors, pin, dump the screen
-.agents/skills/awtrix-berry-app/   official AWTRIX NG agent skill (Berry API reference), project-local
-.claude/skills/awtrix-berry-app    symlink to the above, for Claude Code
+apps/pingpong.ax        Berry app installed on the TC001
+prototype/pingpong-sim.html   browser prototype (source of truth for the port)
+prototype/*             earlier design prototypes
+verifier/               parity verifier (Node + host Berry)
+scripts/deploy.sh       install/pin/read back over the LAN API
+.agents/, .claude/      AWTRIX Berry skill (project-local)
 ```
-
-## Prototype
-
-Open `prototype/channel-ideas.html` in a browser: six channel-specific ideas with his pixel face (`?variant=1..6`), using the channel's real subs and videos. `prototype/display-prototype.html` is round 1 (generic dashboards, `?variant=A..E`). Flip with ← →. "Live" mode calls the real API with a key you paste (kept in the tab only).
-
-## Deploy
-
-```sh
-cp .env.example .env              # set AWTRIX_HOST
-scripts/deploy.sh apps/<name>.ax  # needs curl + jq
-```
-
-The install name is the file name without `.ax` (`[A-Za-z0-9_-]{1,32}`). A compile error fails the script with the device's message and line.
-
-## YouTube API key
-
-Google Cloud console → new project → enable **YouTube Data API v3** → Credentials → API key. Restrict it to that API. Any Google account works. The free quota is 10,000 units/day; one stats read costs 1 unit.
-
-On the TC001 the key sits in the app's settings in plain text and HTTPS isn't certificate-checked, so set a device login (AWTRIX → Settings) and use a key that can only read public YouTube data.
-
-`subscriberCount` from the API is rounded down to 3 significant figures; views and video counts are exact.
