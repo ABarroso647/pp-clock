@@ -75,20 +75,35 @@ screen, not AWTRIX NG. Stop there and ask Adam — don't enter Wi-Fi details int
 
 ## Sharing with Alex (1Password)
 
-Put one 1Password item in a vault shared with Alex:
+Nothing secret goes in GitHub. The clock's name `pp-clock` (`http://pp-clock.local`) is just a
+local mDNS hostname — safe to put in the README/1Password. Your home Wi-Fi name/password and
+the clock's LAN IP aren't needed by Alex or the repo: the IP changes by network/DHCP, and the
+clock can be set up on any 2.4 GHz Wi-Fi by whoever has physical access to it (see below).
+
+A 1Password item shared with Alex needs only:
 
 - **Repo:** https://github.com/ABarroso647/conte_clock
-- **Clock hostname:** `pp-clock.local` (same LAN; use the IP if `.local` doesn't resolve)
-- **Clock IP:** current LAN IP, e.g. `192.168.X.XX` (DHCP may change it — see Wi-Fi guide)
-- **Wi-Fi:** your network name and password if he'll connect to your Wi-Fi/clock
-- **AWTRIX login:** username/password if you enable authentication in Settings. It is off by
-  default, so anyone on your LAN can open the clock web UI until you turn it on.
+- **Clock name/hostname:** `pp-clock` → open `http://pp-clock.local` on the same Wi-Fi as the clock
+- **AWTRIX login:** only if you enable authentication in AWTRIX Settings. It is off right now,
+  so anyone connected to the same LAN as the clock can open its web UI.
 
-`.env` is local and gitignored; the Berry script contains no credentials.
+### Connecting the clock to a new Wi-Fi network (e.g. Alex's place)
 
-**What Alex does with this clock:** join the same Wi-Fi, open `http://pp-clock.local` (or the
-IP), and use the buttons — the app runs by itself, so nothing else is needed. Using it from
-his own house would need a VPN into this LAN (AWTRIX is LAN-only by default).
+The app itself needs no internet; Wi-Fi is only for the web UI. The clock stores one Wi-Fi
+network at a time, so moving it to another house means entering that house's network once:
+
+1. Power the clock on. If it can't reach the saved Wi-Fi it shows `AP MODE` after ~15 s and opens
+   its setup hotspot: **`pp-clock`** (or `awtrixng-xxxxxx` if the name was never set), no password.
+2. Join that hotspot and open **`http://192.168.4.1`**.
+3. Choose/enter that house's **2.4 GHz** Wi-Fi and password, keep hostname `pp-clock`,
+   **Save** → **Reboot now**.
+4. Rejoin the house Wi-Fi. The clock shows its new IP briefly on the display; open
+   `http://pp-clock.local` (or that IP) to reach its web UI. No repo/IP update is needed — the
+   name stays `pp-clock` on whatever Wi-Fi it joins.
+5. Moving it back later is the same steps for the other network.
+
+If `.local` doesn't resolve on a particular network, check the router's device list for
+`Pp-clock` or power-cycle the clock to read the IP it flashes at boot.
 
 ## How it plays
 

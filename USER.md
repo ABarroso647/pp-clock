@@ -168,23 +168,33 @@ with:
 
 `.env` stays on the machine and is gitignored; the script contains no keys or credentials.
 
-### What Alex does with our clock
+### What Alex does with the clock (no flashing, no install)
 
 The clock is already set up; using it takes no USB, flashing or install step.
 
-1. Join the same home Wi-Fi as the clock (network name/password in the shared 1Password item
-   or ask Adam).
-2. Open `http://pp-clock.local` in a browser, or the clock's current LAN IP if `.local`
-   doesn't resolve.
-3. The game runs on its own. Use the top buttons: Left = looping leaderboard, Right = looping
-   people + battery + temperature, OK = back to the paused game.
+1. Join the same Wi-Fi as the clock (the network the clock is currently configured for).
+2. Open `http://pp-clock.local` on a browser, or use the current IP shown on the clock's display
+   at boot / listed as `Pp-clock` in the router if `.local` doesn't resolve.
+3. The game runs on its own. Top buttons: Left = looping leaderboard, Right = looping people +
+   battery + temperature, OK = back to the paused game.
 4. Settings are in the web UI under Apps → gear on `pingpong` (or ask Adam).
 
-(A "Fresh install"/flash on this clock would replace its Wi-Fi, settings and scripts
-including `pingpong` with a clean system, so it isn't part of using the app.) Using the clock
-from his own house would need a VPN into this LAN — AWTRIX is LAN-only out of the box.
+### Connecting the clock to a new Wi-Fi (e.g. Alex's house)
 
----
+The app itself needs no internet; the clock saves one Wi-Fi network at a time:
+
+1. Power the clock on. If it can't reach the saved network it shows `AP MODE` after ~15 s and opens
+   its setup hotspot: **`pp-clock`** (or `awtrixng-xxxxxx` if unnamed), no password.
+2. Join that hotspot and open **`http://192.168.4.1`**.
+3. Pick that house's **2.4 GHz** Wi-Fi, enter the password, keep hostname `pp-clock`,
+   **Save** → **Reboot now**.
+4. Rejoin the house Wi-Fi. The clock flashes its new IP briefly on the display; open
+   `http://pp-clock.local` (or that IP) to reach the web UI. The name stays `pp-clock` on any
+   Wi-Fi, so nothing in the repo/1Password needs changing.
+5. Moving it to another house later uses the same setup step for that network.
+
+Using the clock from a different house than the clock is on would need a VPN into that LAN —
+AWTRIX is LAN-only by default.
 
 ## 5. Verifier (optional, for development)
 
