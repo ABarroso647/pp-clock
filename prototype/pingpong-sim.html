@@ -369,13 +369,13 @@ const ARCS = {
   normal:    [[0, 4], [0.28, 1.0], [0.50, 2.0], [0.72, 5], [1, 4.2]],
   chop:      [[0, 4], [0.26, 2.4], [0.50, 2.4], [0.72, 5], [1, 4.2]],
   curve:     [[0, 4], [0.22, 0.8], [0.42, 1.2], [0.56, 2.6], [0.72, 5], [1, 4.2]],   // floats, then dips late
-  snake:     [[0, 4], [0.12, 2.4], [0.56, 2.6], [0.72, 5], [1, 4.2]],               // plus the weave below
+  snake:     [[0, 4.2], [0.14, 5.6], [0.30, 7.1], [0.38, 7.1], [0.47, 3.0], [0.53, 1.8], [0.72, 5], [1, 4.2]],   // waits low, scoops, then the weave below
   wall:      [[0, 4], [0.18, 1.2], [0.32, 0], [0.50, 2.4], [0.72, 5], [1, 4.2]],
   wallserve: [[0, 4], [0.14, 5], [0.32, 0], [0.50, 2.4], [0.74, 5], [1, 4.2]],
   serve:     [[0, 4], [0.13, 5], [0.33, 1.4], [0.50, 2.2], [0.72, 5], [1, 4.2]],
   fastserve: [[0, 4], [0.12, 5], [0.30, 1.2], [0.50, 1.9], [0.66, 5], [1, 4.2]],
   chopserve: [[0, 4], [0.14, 5], [0.30, 2.6], [0.50, 2.6], [0.70, 5], [1, 4.2]],      // chopped serve: low flat and fast, just backspin on it
-  delay:     [[0, 5], [0.16, 2.6], [0.34, 1.0], [0.50, 2.0], [0.72, 5], [1, 4.2]],      // scooped up off the floor (row 5), looped over the net
+  delay:     [[0, 4.2], [0.14, 5.6], [0.30, 7.1], [0.38, 7.1], [0.47, 3.2], [0.53, 2.0], [0.72, 5], [1, 4.2]],   // drops almost off the table and below it while he waits, then scooped up over the net
   curveserve: [[0, 4], [0.13, 5], [0.32, 1.2], [0.50, 2.2], [0.62, 3.4], [0.74, 5], [1, 4.2]],   // curves in, dips late
   smash:     [[0, 1], [0.20, 0.7], [0.50, 1.8], [0.64, 5], [1, 4.2]],
   clip:      [[0, 4], [0.30, 1.6], [0.50, 4.0], [0.62, 3.2], [0.74, 5], [1, 4.2]],    // nicks the net top and goes over
@@ -388,8 +388,13 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
     const y = spline(ARCS.roll, p), q = p < 0.7 ? p : 0.7 + (p - 0.7) * ((TABLE_R - 8) / 15 - 0.7) / 0.3;
     return [X(q), y];
   }
-  let x = X(p), y = spline(ARCS[s.clip ? "clip" : s.edge ? "edge" : s.move] || ARCS.normal, p);
-  if (s.move === "snake" && !s.clip) y = p < 0.6 ? Math.max(0.7, Math.min(3.3, y + Math.sin(p * 24) * 1.5 * Math.min(1, p / 0.1))) : y;   // the weave: up and down 3 times before the bounce
+  // The delayed return and Alex's snake both start the same way: the ball drops almost off the end of the table and
+  // below it (row 7) while the hitter waits, then he scoops it up. So the ball makes almost no forward progress in
+  // the first 30% of the shot, then catches up to the normal flight path by 55%.
+  const scoop = (s.move === "delay" || s.move === "snake") && !s.clip && !s.edge;
+  const slowQ = p < 0.30 ? p * 0.08 / 0.30 : p < 0.55 ? 0.08 + (p - 0.30) * (0.55 - 0.08) / 0.25 : p;
+  let x = X(scoop ? slowQ : p), y = spline(ARCS[s.clip ? "clip" : s.edge ? "edge" : s.move] || ARCS.normal, p);
+  if (s.move === "snake" && !s.clip && !s.edge && p >= 0.38) y = Math.max(0.7, Math.min(3.3, y + Math.sin((p - 0.38) * 62) * 1.4));   // the weave after the scoop
   if (!s.made) {   // misses: into the net, or long past the other end
     if (s.miss === "net" && (fromL ? x >= NET - 1 : x <= NET + 2)) { x = fromL ? NET - 1 : NET + 2; y = Math.min(7, 4 + Math.max(0, p - 0.5) * 10); }
     else if (s.miss !== "net" && p > 0.55) { x = X(p) + (fromL ? 1 : -1) * (p - 0.55) * 18; y = 1 + (p - 0.55) * 4; }
@@ -425,10 +430,14 @@ function drawRally(sc, k, t) {
     const P = PLAYERS[m.p[side]], hb = side === 0 ? 0 : 24, cx = side === 0 ? 8 : 23;
     const rx = hb + (P.lefty ? 6 : 1), mid = Math.round((rx + cx) / 2), sm = cur && cur.by === side && cur.move === "smash";
     // Allen's penhold sits higher and flicks forward; everyone else swings to the ball
-    const path = sm ? (P.pen ? [[rx, 4], [mid, 2], [cx, 2], [cx, 1]] : [[rx, 6], [mid, 2], [cx, 2], [cx, 1]])
+    const scoopShot = cur && cur.by === side && (cur.move === "delay" || cur.move === "snake");   // waits, dips low, scoops
+    const path = scoopShot ? [[rx, 6], [mid, 7], [cx, 5]] : sm ? (P.pen ? [[rx, 4], [mid, 2], [cx, 2], [cx, 1]] : [[rx, 6], [mid, 2], [cx, 2], [cx, 1]])
       : P.pen ? [[rx, 5], [mid, 4], [cx, 4], [cx, 3]] : [[rx, 6], [mid, 5], [cx, 4]];
     let u = 0;   // 0 = rest, 1 = contact
-    if (cur && cur.by === side) { if (p < hitWin) u = p / hitWin; else if (p < retEnd) u = 1 - (p - hitWin) / (retEnd - hitWin); }
+    if (cur && cur.by === side) {
+      if (scoopShot) { if (p < 0.28) u = 0; else if (p < 0.42) u = (p - 0.28) / 0.14; else if (p < 0.7) u = 1 - (p - 0.42) / 0.28; }
+      else { if (p < hitWin) u = p / hitWin; else if (p < retEnd) u = 1 - (p - hitWin) / (retEnd - hitWin); }
+    }
     const [x, y] = along(path, u);
     if (u > 0.03 && u < 0.97) { const [tx, ty] = along(path, Math.max(0, u - 0.22)); pixel(tx, ty, 0x601010); }   // swing trail
     // everyone gets the chunky 2x2 red blade; what's under it tells you the grip:
@@ -570,7 +579,7 @@ const DEMOS = [
   ["Adam's lefty backhand chop", "chop", { m: [2, 1], by: 0 }],
   ["Chop (backspin, Alex)", "chop", { m: [0, 3], by: 0 }],
   ["Curve / spin (Alex)", "curve", { m: [0, 3], by: 0 }],
-  ["Alex's patented snake", "snake", { m: [0, 3], by: 0 }],
+  ["Alex's patented snake: Allen feeds, Alex scoops low and it weaves", "snake", { m: [0, 3], by: 0 }],
   ["Delayed return: Allen feeds, Alex waits low and scoops", "delay", { m: [0, 3], by: 0 }],
   ["Flat return off the wall", "wall", { m: [0, 3], by: 1 }],
   ["Off the wall, rolls dead: “roller!”", "wall", { m: [0, 3], by: 1, roll: true }],
