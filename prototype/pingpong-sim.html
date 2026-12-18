@@ -506,7 +506,6 @@ function drawRally(sc, k, t) {
       pixel(x2, 0, 0);
       pixel(x2, Math.round(dy), hsv((x2 - TABLE_L) * 20 + t * 1.0, 100, 100));
     }
-    if (p < 0.5) { const cy = Math.round(dip * 0.72); pixel(hx - 1, cy, 0xffffff); pixel(hx, cy, 0xffffff); pixel(hx + 1, cy, 0xffffff); }
   }
   if (cur.clip && Math.abs(p - 0.5) < 0.07) { pixel(x - 1, 4, 0xffffff); pixel(x, 4, 0xffffff); pixel(x + 1, 4, 0xffffff); }   // clips the net top
   if (cur.edge && p > 0.84 && p < 0.95) { const ex = cur.by === 0 ? TABLE_R : TABLE_L; pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff); }   // clips the far table edge
