@@ -1,0 +1,397 @@
+<!doctype html>
+<!--
+  PROTOTYPE: Gamer House ping pong sim. Throwaway. No API: a small game engine plays endless ladder matches
+  between the six roommates on a 32x8 TC001-style display. Games to 11, win by 2, serve switches every 2 points,
+  wall shots allowed (serves too). Each player has a moveset and stats tuned so the long-run head-to-heads match
+  how the term actually went (see PLAYERS). Drawing calls mirror the AWTRIX Berry API so it ports to a .ax script.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE · Gamer House ping pong</title>
+<style>
+  :root { --bg:#0c0e11; --panel:#15191f; --fg:#e6e6e6; --muted:#8b939d; --line:#262c35; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; padding:18px; }
+  .wrap { max-width:1320px; margin:auto; display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:18px; }
+  @media (max-width:980px) { .wrap { grid-template-columns:1fr; } }
+  h1 { font-size:17px; margin:0; } .tag { color:#000; background:#ffd84d; font-size:11px; font-weight:700; padding:2px 6px; border-radius:4px; margin-left:8px; vertical-align:2px; }
+  p.lead { color:var(--muted); margin:4px 0 16px; }
+  .device { background:linear-gradient(#262626,#141414); border-radius:16px; padding:22px; box-shadow:0 20px 50px rgba(0,0,0,.6), inset 0 1px 0 #3a3a3a; }
+  canvas { width:100%; height:auto; display:block; border-radius:6px; background:#040404; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 10px; font-weight:600; }
+  button, select { background:#232a33; color:var(--fg); border:1px solid #333c47; border-radius:7px; padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  button:hover { background:#2c3540; } .btnrow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+  td, th { padding:3px 6px; text-align:left; border-bottom:1px solid var(--line); font-size:13px; }
+  th { color:var(--muted); font-weight:600; }
+  tr.live td { background:#1f2a1f; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  #log { height:260px; overflow:auto; font:12px/1.5 ui-monospace,Consolas,monospace; color:#b9c3cf; white-space:pre-wrap; }
+  .h2h td, .h2h th { text-align:center; font-size:12px; }
+  .players { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+  .pc { background:#11151a; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12.5px; }
+  .pc b { font-size:14px; } .pc .bar { height:6px; border-radius:3px; background:#2a313a; margin:2px 0 5px; }
+  .pc .bar i { display:block; height:100%; border-radius:3px; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <h1>Gamer House ping pong · ladder sim<span class="tag">PROTOTYPE</span></h1>
+    <p class="lead">An engine plays endless challenge-ladder matches between the six of you: games to 11, win by 2, serve switches every 2 points, walls in play. Every shot is rolled from the player's moveset; results drift towards how the term actually went. If Alex ever loses, he goes in the ice bath.</p>
+    <div class="device"><canvas id="led" width="1024" height="256"></canvas></div>
+    <div class="card" style="margin-top:14px">
+      <h2>Play-by-play</h2>
+      <div id="log"></div>
+    </div>
+    <div class="card">
+      <h2>The players</h2>
+      <div class="players" id="players"></div>
+    </div>
+  </main>
+  <aside>
+    <div class="card">
+      <h2>Controls</h2>
+      <div class="btnrow">
+        <label class="muted">Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+        <button id="finish">Finish this match</button>
+        <button id="sim20">Sim 20 matches</button>
+        <button id="reset">New term</button>
+      </div>
+      <div class="btnrow" style="margin-top:8px">
+        <label class="muted">Next challenge: <select id="nextA"></select> vs <select id="nextB"></select></label>
+        <button id="queue">Queue it</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Ladder</h2>
+      <table id="ladder"></table>
+      <p class="muted" id="term" style="margin:8px 0 0"></p>
+    </div>
+    <div class="card">
+      <h2>Head to head (row beat column)</h2>
+      <table class="h2h" id="h2h"></table>
+    </div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+// ═════════════ Berry-shaped drawing API ═════════════
+const W = 32, H = 8, fb = new Uint32Array(W * H);
+const clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+const rgb = (r, g, b) => (r << 16) | (g << 8) | b;
+function hsv(h, s, v) {
+  h = ((h % 360) + 360) % 360; s /= 100; v /= 100;
+  const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return rgb(Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255));
+}
+const scale = (c, f) => rgb(clamp(((c >> 16) & 255) * f | 0, 0, 255), clamp(((c >> 8) & 255) * f | 0, 0, 255), clamp((c & 255) * f | 0, 0, 255));
+function clear(c = 0) { fb.fill(c); }
+function pixel(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) fb[y * W + x] = c; }
+function rect_fill(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) pixel(x + i, y + j, c); }
+const F = {};
+const def = (chars, rows) => chars.split("").forEach((ch, i) => F[ch] = rows.map(r => r.split(" ")[i]));
+def("0123456789", [
+  "### .#. ### ### #.# ### ### ### ### ###", "#.# ##. ..# ..# #.# #.. #.. ..# #.# #.#", "#.# .#. ### .## ### ### ### .#. ### ###",
+  "#.# .#. #.. ..# ..# ..# #.# .#. #.# ..#", "### ### ### ### ..# ### ### .#. ### ###"]);
+def("ABCDEFGHIJKL", [
+  ".#. ##. .## ##. ### ### .## #.# ### ..# #.# #..", "#.# #.# #.. #.# #.. #.. #.. #.# .#. ..# #.# #..", "### ##. #.. #.# ##. ##. #.# ### .#. ..# ##. #..",
+  "#.# #.# #.. #.# #.. #.. #.# #.# .#. #.# #.# #..", "#.# ##. .## ##. ### #.. .## #.# ### .#. #.# ###"]);
+def("OPQRSTUVXYZ", [
+  ".#. ##. .#. ##. .## ### #.# #.# #.# #.# ###", "#.# #.# #.# #.# #.. .#. #.# #.# #.# #.# ..#", "#.# ##. #.# ##. .#. .#. #.# #.# .#. .#. .#.",
+  "#.# #.. ##. #.# ..# .#. #.# #.# #.# .#. #..", ".#. #.. .## #.# ##. .#. ### .#. #.# .#. ###"]);
+F.M = ["#...#", "##.##", "#.#.#", "#...#", "#...#"]; F.N = ["#..#", "##.#", "#.##", "#..#", "#..#"]; F.W = ["#...#", "#...#", "#.#.#", "##.##", "#...#"];
+Object.assign(F, { " ": ["..", "..", "..", "..", ".."], ".": [".", ".", ".", ".", "#"], ":": [".", "#", ".", "#", "."], "!": ["#", "#", "#", ".", "#"],
+  "-": ["...", "...", "###", "...", "..."], "#": ["#.#", "###", "#.#", "###", "#.#"], "·": [".", ".", "#", ".", "."], "?": ["###", "..#", ".#.", "...", ".#."] });
+const glyph = ch => F[ch] || F[ch.toUpperCase()] || F["?"];
+function text_width(s) { let w = 0; for (const ch of s) w += glyph(ch)[0].length + 1; return w; }
+const text_ink_width = s => Math.max(0, text_width(s) - 1);
+function text(x, y, s, c, cx0 = 0, cx1 = W - 1) {
+  let px = Math.round(x); y = Math.round(y);
+  for (const ch of s) {
+    const g = glyph(ch);
+    for (let r = 0; r < 5; r++) for (let i = 0; i < g[r].length; i++) { const X = px + i; if (g[r][i] === "#" && X >= cx0 && X <= cx1) pixel(X, y - 5 + r, c); }
+    px += g[0].length + 1;
+  }
+  return px - Math.round(x);
+}
+const centre = (s, x0 = 0, w = W) => x0 + ((w - text_ink_width(s)) >> 1);
+const marqueeMs = s => (W + text_ink_width(s)) * 1000 / 21;
+// a line of [text, colour] pieces scrolling once across the panel at the clock's 21 px/s
+function marquee(pieces, k) { let x = W - k * 21 / 1000; for (const [s, c] of pieces) x += text(x, 6, s, c); }
+const piecesW = pieces => text_ink_width(pieces.map(p => p[0]).join(""));
+const marqueePiecesMs = pieces => (W + piecesW(pieces)) * 1000 / 21;
+
+// ═════════════ the six of you ═════════════
+const PAL = { H: 0x5a2a0a, h: 0x9a5420, n: 0x4a2008, J: 0x2a2430, S: 0xe89a6a, s: 0xb0623a, E: 0x1a0800, W: 0xffffff, w: 0x909090, U: 0xb08a30,
+  m: 0xa03020, T: 0xd8d0c0, V: 0x2e2e38, Q: 0x2a50d0, Y: 0xffd000, K: 0x707070, k: 0x383838, R: 0xd01010, C: 0x60c0ff, Z: 0x9ad0ff };
+function spr(x, y, rows, o = {}) {
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+    let ch = rows[j][o.flipX ? rows[j].length - 1 - i : i]; if (ch === ".") continue;
+    if (o.map && o.map[ch]) ch = o.map[ch];
+    pixel(x + i, y + j, o.dim ? scale(PAL[ch], o.dim) : PAL[ch]);
+  }
+}
+// Stats are tuned with a Monte Carlo so the long-run head-to-heads land near how the term went:
+// Alex ~90% vs Max (Max beat him twice), ~98%+ vs everyone else; Max ~70% vs Adam and ~90% vs Allen;
+// Adam ~60% vs Allen; Adrian a bit below Adam/Allen; Cameron last. "form" = per-match swing (Allen: huge).
+const PLAYERS = [
+  { name: "Alex", colour: 0xffffff, cons: 0.992, ret: 0.72, form: 0.006,
+    mv: { normal: .35, chop: .25, curve: .25, wall: .10, spike: .05 },
+    traits: "Trickster: chops and curves everything. Lost to Max twice all term.",
+    head: [".h.hh.h.", ".HhHHhH.", "HHSSSSHH", "sSESSESs", ".SSSsSS.", ".SmWWmS.", "..SSSS..", ".TTTTTT."] },  // spiky hair, white tee
+  { name: "Max", colour: 0xff9040, cons: 0.952, ret: 0.90, form: 0.008,
+    mv: { normal: .60, chop: .15, curve: .05, wall: .10, spike: .10 },
+    traits: "Gets everything back. Number 2 most of the term; owns Allen.",
+    head: ["..HHHH..", ".HHHHHH.", "HSSSSSSH", "SSESSESS", "HSSSsSSH", "HSHHHHSH", ".HSmmSH.", ".VHHHHV."] },   // beard, black tee
+  { name: "Adam", colour: 0x5a8cff, cons: 0.940, ret: 0.55, form: 0.008, servePress: 0.20, lefty: true,
+    mv: { normal: .55, chop: .35, wall: .10 },
+    traits: "Left-handed, backhand only, extremely defensive: never spikes. Nasty backhand serves.",
+    head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut, blue hoodie
+  { name: "Allen", colour: 0xffd000, cons: 0.947, ret: 0.50, form: 0.025, spikeErr: 0.13,
+    mv: { normal: .40, chop: .05, wall: .10, spike: .45 },
+    traits: "Spikes everything and misses a lot of them. Very high highs, very low lows.",
+    head: ["..JJJJ..", "JJJJSJJJ", "JJSSSSJJ", "SUEUUEUS", ".SSSsSS.", ".SWWWWS.", "..SSSS..", "SSWWWWSS"] },  // gold glasses, tank top
+  { name: "Adrian", colour: 0xc8a050, cons: 0.925, ret: 0.50, form: 0.012,
+    mv: { normal: .80, chop: .10, wall: .10 },
+    traits: "Bog standard. A bit below Adam and Allen, can still take games off them.",
+    head: ["..HHHH..", ".HHHHHH.", ".HSSSSH.", ".SESSES.", ".SSSsSS.", ".SWWWWS.", "..SSSS..", ".VYVVYV."] },  // gold chain
+  { name: "Cameron", colour: 0x9aa0a8, cons: 0.900, ret: 0.40, form: 0.012,
+    mv: { normal: .85, wall: .15 },
+    traits: "Bog standard, all black, last on the ladder. Has a puncher's chance.",
+    head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
+];
+const MOVES = { serve: { p: 0.05, e: 0.01 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, spike: { p: 0.26, e: 0.12 } };
+const head = (i, x, y, t, o = {}) => spr(x, y, PLAYERS[i].head, { ...o, map: { ...(o.map || {}), ...((t + i * 977) % 4300 < 130 ? { E: "s" } : {}) } });
+
+// ═════════════ engine ═════════════
+const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / Math.sqrt(0.5); };
+function pickMove(mv) { let x = Math.random(); for (const k in mv) { x -= mv[k]; if (x <= 0) return k; } return "normal"; }
+// one rally, shot by shot. Each shot: make chance = form-adjusted consistency − the move's own risk − incoming pressure × (1 − return skill)
+function rally(m, server) {
+  const shots = []; let by = server, inP = 0;
+  for (let n = 0; n < 60; n++) {
+    const pl = PLAYERS[m.p[by]], move = n === 0 ? (Math.random() < (pl.mv.wall || 0) * 1.5 ? "wall" : "serve") : pickMove(pl.mv);
+    const err = move === "spike" && pl.spikeErr != null ? pl.spikeErr : MOVES[move].e;
+    const made = Math.random() < m.cons[by] - err - inP * (1 - pl.ret);
+    shots.push({ by, move, made, miss: made ? null : move === "spike" ? (Math.random() < 0.5 ? "net" : "long") : ["net", "long", "long"][Math.floor(Math.random() * 3)] });
+    if (!made) return { winner: 1 - by, shots };
+    inP = n === 0 ? (pl.servePress ?? MOVES.serve.p) + (move === "wall" ? 0.04 : 0) : MOVES[move].p; by = 1 - by;
+  }
+  return { winner: by, shots };
+}
+function newMatch(a, b) {
+  return { p: [a, b], s: [0, 0], first: Math.random() < 0.5 ? 0 : 1, cons: [a, b].map(i => PLAYERS[i].cons + gauss() * PLAYERS[i].form), done: false };
+}
+const server = m => (Math.floor((m.s[0] + m.s[1]) / 2) % 2) ? 1 - m.first : m.first;   // two serves each, deuce included
+const over = m => (m.s[0] >= 11 || m.s[1] >= 11) && Math.abs(m.s[0] - m.s[1]) >= 2;
+
+// ═════════════ the term: a challenge ladder ═════════════
+let L;   // league state
+function newTerm() {
+  L = { ladder: [0, 1, 2, 3, 4, 5], rec: PLAYERS.map(() => ({ w: 0, l: 0 })), h2h: PLAYERS.map(() => PLAYERS.map(() => 0)), matches: 0, alexLosses: 0, last: null, queued: null };
+}
+function chooseChallenge() {
+  if (L.queued) { const q = L.queued; L.queued = null; return q; }
+  const rank = i => L.ladder.indexOf(i);
+  // Allen's habit: beat the one above him, then go straight for the next one up
+  if (L.last && PLAYERS[L.last.winner].name === "Allen" && L.last.climbed && rank(L.last.winner) > 0 && Math.random() < 0.75) return [L.last.winner, L.ladder[rank(L.last.winner) - 1]];
+  const weights = [0, 1, 2, 2.5, 1.5, 1.5];   // by ladder position: middle of the table challenges most
+  let x = Math.random() * weights.reduce((a, b) => a + b), pos = 0;
+  while ((x -= weights[pos]) > 0) pos++;
+  pos = Math.max(1, pos);
+  const up = pos >= 2 && Math.random() < 0.25 ? 2 : 1;
+  return [L.ladder[pos], L.ladder[pos - up]];
+}
+function settle(m) {   // ladder rule: a winning challenger takes the spot, everyone in between drops one
+  const [ch, def] = m.p, win = m.s[0] > m.s[1] ? ch : def, lose = win === ch ? def : ch;
+  L.rec[win].w++; L.rec[lose].l++; L.h2h[win][lose]++; L.matches++;
+  const climbed = win === ch;
+  if (climbed) { L.ladder.splice(L.ladder.indexOf(ch), 1); L.ladder.splice(L.ladder.indexOf(def), 0, ch); }
+  if (PLAYERS[lose].name === "Alex") L.alexLosses++;
+  L.last = { winner: win, climbed };
+  return { win, lose, climbed };
+}
+
+// ═════════════ the show: a queue of timed scenes on the 32x8 ═════════════
+let speed = 1, scene = null, sceneT = 0, logEl;
+const NAME = i => PLAYERS[i].name.toUpperCase(), COL = i => PLAYERS[i].colour;
+function log(s) { logEl.textContent += s + "\n"; if (logEl.textContent.length > 20000) logEl.textContent = logEl.textContent.slice(-15000); logEl.scrollTop = logEl.scrollHeight; }
+function ladderPieces() { const out = [["LADDER ", 0x888888]]; L.ladder.forEach((p, r) => out.push([(r + 1) + " ", 0x666666], [NAME(p) + "  ", COL(p)])); return out; }
+
+function startMatch() {
+  const [a, b] = chooseChallenge(), m = newMatch(a, b);
+  const ra = L.ladder.indexOf(a) + 1, rb = L.ladder.indexOf(b) + 1;
+  log(`\n── ${PLAYERS[a].name} (#${ra}) challenges ${PLAYERS[b].name} (#${rb}) · form ${m.cons.map(c => c.toFixed(3)).join(" / ")}`);
+  const pieces = [[NAME(a), COL(a)], [" #" + ra + " CHALLENGES ", 0x888888], [NAME(b), COL(b)], [" #" + rb, 0x888888]];
+  scene = { kind: "banner", pieces, dur: marqueePiecesMs(pieces), next: () => startPoint(m) };
+}
+function startPoint(m) {
+  const sv = server(m), r = rally(m, sv);
+  scene = { kind: "rally", m, r, sv, dur: r.shots.reduce((t, s) => t + shotMs(s), 0) + 600, next: () => endPoint(m, r) };
+}
+function endPoint(m, r) {
+  m.s[r.winner]++;
+  const last = r.shots[r.shots.length - 1], who = PLAYERS[m.p[last.by]].name;
+  log(`${r.shots.map(s => PLAYERS[m.p[s.by]].name[0] + ":" + s.move).join(" ")}  → ${who} ${last.move === "serve" ? "faults the serve" : last.miss === "net" ? "into the net" : "long"} · ${m.s[0]}-${m.s[1]}`);
+  if (over(m)) return endMatch(m);
+  scene = { kind: "score", m, dur: 900, next: () => startPoint(m) };
+}
+function endMatch(m) {
+  const res = settle(m), hi = Math.max(...m.s), lo = Math.min(...m.s);
+  log(`${PLAYERS[res.win].name} wins ${hi}-${lo}${res.climbed ? " and takes #" + (L.ladder.indexOf(res.win) + 1) : " and defends #" + (L.ladder.indexOf(res.win) + 1)}`);
+  const pieces = [[NAME(res.win), COL(res.win)], [" WINS " + hi + "-" + lo + " · ", 0xffffff], [res.climbed ? "NOW #" + (L.ladder.indexOf(res.win) + 1) : "DEFENDS #" + (L.ladder.indexOf(res.win) + 1), 0xffd000]];
+  const after = () => { const lp = ladderPieces(); scene = { kind: "banner", pieces: lp, dur: marqueePiecesMs(lp), next: startMatch }; };
+  const alexLost = PLAYERS[res.lose].name === "Alex";
+  if (alexLost) log("ALEX LOST. Ice bath.");
+  scene = { kind: "result", m, pieces, dur: 1200 + marqueePiecesMs(pieces), next: alexLost ? () => { scene = { kind: "icebath", dur: 7000, next: after }; } : after };
+  renderTables();
+}
+
+// ── drawing each scene ──
+const TABLE_L = 9, TABLE_R = 22, NET = 15;
+const SHOT_MS = { serve: 800, normal: 650, chop: 820, curve: 720, wall: 820, spike: 330 };
+const shotMs = s => SHOT_MS[s.move] * (s.made ? 1 : 1.1);
+function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side view, left player hits from x=8
+  const fromL = s.by === 0, X = q => fromL ? 8 + q * 15 : 23 - q * 15;
+  let x = X(p), y;
+  if (s.move === "spike") { y = 2 + p * 3 / 0.6; if (p > 0.6) y = 5 - (p - 0.6) / 0.4 * 2; }
+  else if (s.move === "wall") { y = p < 0.4 ? 3 - p / 0.4 * 3 : p < 0.75 ? (p - 0.4) / 0.35 * 5 : 5 - Math.sin(Math.PI * (p - 0.75) / 0.5) * 2; }
+  else if (s.move === "serve") {   // bounces on the server's side, then the other side
+    const b1 = 0.3; y = p < b1 ? 3 + p / b1 * 2 : p < 0.75 ? 5 - Math.sin(Math.PI * (p - b1) / (0.75 - b1)) * 3.5 : 5 - Math.sin(Math.PI * (p - 0.75) / 0.5) * 2;
+  } else {
+    const peak = s.move === "chop" ? 2 : 3;
+    y = p < 0.7 ? 3 - Math.sin(Math.PI * p / 0.7) * peak + p / 0.7 * 2 : 5 - Math.sin(Math.PI * (p - 0.7) / 0.6) * 2;
+    if (s.move === "curve") y += Math.sin(p * 16) * 0.7;           // the swerve
+  }
+  if (!s.made) {   // misses: into the net, or long past the other end
+    if (s.miss === "net" && (fromL ? x >= NET - 1 : x <= NET + 2)) { x = fromL ? NET - 1 : NET + 2; y = Math.min(7, 4 + (p - 0.5) * 8); }
+    else if (s.miss !== "net" && p > 0.55) { x = X(p) + (fromL ? 1 : -1) * (p - 0.55) * 18; y = 1 + (p - 0.55) * 4; }
+  }
+  return [x, y];
+}
+function drawTable(m, t) {
+  for (let x = TABLE_L; x <= TABLE_R; x++) pixel(x, 6, 0x0a3a90);
+  pixel(TABLE_L, 6, 0xffffff); pixel(TABLE_R, 6, 0xffffff); pixel(NET, 4, PAL.w); pixel(NET, 5, PAL.w); pixel(NET + 1, 4, PAL.w); pixel(NET + 1, 5, PAL.w);
+  pixel(11, 7, PAL.k); pixel(20, 7, PAL.k);
+  head(m.p[0], 0, 0, t); head(m.p[1], 24, 0, t, { flipX: true });
+}
+function drawRally(sc, k, t) {
+  const { m, r } = sc;
+  drawTable(m, t);
+  let acc = 0, cur = null, p = 1;
+  for (const s of r.shots) { const d = shotMs(s); if (k < acc + d) { cur = s; p = (k - acc) / d; break; } acc += d; }
+  const swing = side => cur && cur.by === side && p < 0.18;
+  // red paddles; Adam is a lefty who only plays backhand, so his paddle sits on the other side of the body, higher
+  const padY = i => PLAYERS[m.p[i]].lefty ? 3 : 4;
+  pixel(8, padY(0) - (swing(0) ? 1 : 0), PAL.R); pixel(23, padY(1) - (swing(1) ? 1 : 0), PAL.R);
+  if (!cur) return;
+  const [x, y] = ballAt(cur, p);
+  if (cur.move === "spike") { const [x2, y2] = ballAt(cur, Math.max(0, p - 0.12)); pixel(x2, y2, 0x803010); }
+  if (cur.move === "wall" && p > 0.35 && p < 0.5) pixel(x, 0, 0xffffff);   // the wall
+  pixel(x, y, cur.move === "spike" ? 0xff5020 : 0xffa040);
+}
+function drawScore(m, t) {
+  drawTable(m, t);
+  rect_fill(TABLE_L, 0, TABLE_R - TABLE_L + 1, 6, 0);
+  const a = String(m.s[0]), b = String(m.s[1]), sv = server(m);
+  text(centre(a, 8, 8), 5, a, COL(m.p[0])); text(centre(b, 16, 8), 5, b, COL(m.p[1]));
+  pixel(sv === 0 ? 9 : 22, 0, 0xffffff);   // who serves next
+  if (m.s[0] >= 10 && m.s[1] >= 10 && !over(m)) {   // 10-10 and beyond: DEUCE / ADV <name> instead of the numbers
+    clear();
+    const lead = m.s[0] === m.s[1] ? -1 : m.s[0] > m.s[1] ? 0 : 1;
+    let s = lead < 0 ? "DEUCE" : "ADV " + NAME(m.p[lead]); if (text_ink_width(s) > 32) s = NAME(m.p[lead]) + "!";
+    text(centre(s), 6, s, lead < 0 ? 0xffffff : COL(m.p[lead]));
+  }
+}
+function drawIceBath(k, t) {
+  const alex = PLAYERS.findIndex(p => p.name === "Alex");
+  const sink = Math.min(1, Math.floor(k / 1200)), shiver = Math.floor(t / 70) % 2;
+  head(alex, 12 + shiver, sink - 1, t, { map: { m: Math.floor(t / 120) % 2 ? "W" : "m" } });   // up to his chin, teeth chattering
+  for (let x = 6; x <= 25; x++) pixel(x, 5, PAL.K);
+  rect_fill(7, 6, 18, 2, 0x1060c0);
+  for (let i = 0; i < 6; i++) pixel(8 + (i * 7) % 16, 6 + (i % 2), 0xe0f4ff);                 // ice cubes
+  [4, 27, 30].forEach((x, i) => { const q = ((t / 900) + i / 3) % 1; pixel(x, 4 - q * 4, scale(PAL.Z, 1 - q)); });   // cold steam
+  if (k > 3000) { const pieces = [["ALEX LOST. ICE BATH TIME", 0x9ad0ff]]; rect_fill(0, 0, 32, 8, 0); marquee(pieces, k - 3000); }
+}
+function draw(t) {
+  clear();
+  if (!scene) return;
+  const k = sceneT;
+  if (scene.kind === "banner") marquee(scene.pieces, k);
+  else if (scene.kind === "rally") drawRally(scene, k, t);
+  else if (scene.kind === "score") drawScore(scene.m, t);
+  else if (scene.kind === "result") { if (k < 1200) { drawScore(scene.m, t); } else marquee(scene.pieces, k - 1200); }
+  else if (scene.kind === "icebath") drawIceBath(k, t);
+}
+
+// ═════════════ render (LED look) ═════════════
+const cv = document.getElementById("led"), small = document.createElement("canvas");
+small.width = W; small.height = H; const sctx = small.getContext("2d"), img = sctx.createImageData(W, H);
+function render() {
+  const ctx = cv.getContext("2d"), cs = cv.width / W, gap = cs / 10;
+  for (let i = 0; i < W * H; i++) { const p = fb[i]; img.data[i * 4] = (p >> 16) & 255; img.data[i * 4 + 1] = (p >> 8) & 255; img.data[i * 4 + 2] = p & 255; img.data[i * 4 + 3] = 255; }
+  sctx.putImageData(img, 0, 0);
+  ctx.fillStyle = "#040404"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.filter = `blur(${cs / 2.3}px)`; ctx.globalAlpha = 0.9; ctx.drawImage(small, 0, 0, cv.width, cv.height); ctx.filter = "none"; ctx.globalAlpha = 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const p = fb[y * W + x];
+    ctx.fillStyle = p ? "#" + p.toString(16).padStart(6, "0") : "#151515";
+    ctx.beginPath(); ctx.roundRect(x * cs + gap, y * cs + gap, cs - 2 * gap, cs - 2 * gap, cs / 6); ctx.fill();
+  }
+}
+
+// ═════════════ sidebar ═════════════
+const sw = c => `<span class="dot" style="background:#${c.toString(16).padStart(6, "0")}"></span>`;
+function renderTables() {
+  const live = scene && scene.m ? scene.m.p : [];
+  document.getElementById("ladder").innerHTML = "<tr><th>#</th><th>Player</th><th>W-L</th><th>Win %</th></tr>" + L.ladder.map((p, r) => {
+    const { w, l } = L.rec[p];
+    return `<tr class="${live.includes(p) ? "live" : ""}"><td>${r + 1}</td><td>${sw(PLAYERS[p].colour)}${PLAYERS[p].name}</td><td>${w}-${l}</td><td>${w + l ? Math.round(100 * w / (w + l)) + "%" : "–"}</td></tr>`;
+  }).join("");
+  document.getElementById("term").textContent = `${L.matches} matches this term · Alex has lost ${L.alexLosses} (${L.alexLosses} ice bath${L.alexLosses === 1 ? "" : "s"})`;
+  document.getElementById("h2h").innerHTML = "<tr><th></th>" + PLAYERS.map(p => `<th>${p.name.slice(0, 3)}</th>`).join("") + "</tr>" +
+    PLAYERS.map((p, i) => `<tr><th>${p.name}</th>${PLAYERS.map((_, j) => `<td>${i === j ? "·" : L.h2h[i][j] + L.h2h[j][i] ? L.h2h[i][j] + "-" + L.h2h[j][i] : ""}</td>`).join("")}</tr>`).join("");
+}
+function renderPlayers() {
+  const label = { normal: "flat", chop: "chop", curve: "curve", wall: "off the wall", spike: "spike" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", wall: "#ffffff", spike: "#ff5020" };
+  document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
+    <div>${p.traits}</div><div style="margin-top:6px">${Object.entries(p.mv).map(([k, v]) => `<div class="muted">${label[k]} ${Math.round(v * 100)}%</div><div class="bar"><i style="width:${v * 100}%;background:${mc[k]}"></i></div>`).join("")}</div></div>`).join("");
+}
+function fillSelects() {
+  for (const id of ["nextA", "nextB"]) document.getElementById(id).innerHTML = PLAYERS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("");
+  document.getElementById("nextB").value = "0"; document.getElementById("nextA").value = "1";
+}
+
+// ═════════════ main loop ═════════════
+let lastT = performance.now();
+function frame(now) {
+  const dt = (now - lastT) * speed; lastT = now;
+  if (!scene) startMatch();
+  sceneT += dt;
+  while (scene && sceneT >= scene.dur) { sceneT -= scene.dur; const n = scene.next; scene = null; n(); sceneT = 0; }
+  draw(now); render(); requestAnimationFrame(frame);
+}
+function playOut(m) {   // finish a match instantly, quietly
+  while (!over(m)) { const r = rally(m, server(m)); m.s[r.winner]++; }
+  return m;
+}
+document.getElementById("speed").onchange = e => speed = +e.target.value;
+document.getElementById("finish").onclick = () => { if (scene && scene.m && !over(scene.m)) { const m = playOut(scene.m); sceneT = 0; endMatch(m); } };
+document.getElementById("sim20").onclick = () => {
+  for (let i = 0; i < 20; i++) { const [a, b] = chooseChallenge(), m = playOut(newMatch(a, b)), res = settle(m); log(`[sim] ${PLAYERS[res.win].name} beat ${PLAYERS[res.lose].name} ${Math.max(...m.s)}-${Math.min(...m.s)}${PLAYERS[res.lose].name === "Alex" ? "  ← ICE BATH" : ""}`); }
+  renderTables();
+};
+document.getElementById("reset").onclick = () => { newTerm(); scene = null; sceneT = 0; logEl.textContent = ""; renderTables(); };
+document.getElementById("queue").onclick = () => { const a = +document.getElementById("nextA").value, b = +document.getElementById("nextB").value; if (a !== b) { L.queued = [a, b]; log(`(queued: ${PLAYERS[a].name} vs ${PLAYERS[b].name})`); } };
+logEl = document.getElementById("log");
+newTerm(); fillSelects(); renderPlayers(); renderTables(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
