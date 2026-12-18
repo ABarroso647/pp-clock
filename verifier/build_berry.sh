@@ -12,5 +12,6 @@ rm -rf "$SRC"
 git clone -q https://github.com/berry-lang/berry.git "$SRC"
 git -C "$SRC" checkout -q 9f6fbc97da31881e12391b1c2812bd0b33500c12
 sed -i 's/#define BE_USE_SINGLE_FLOAT             0/#define BE_USE_SINGLE_FLOAT             1/' "$SRC/default/berry_conf.h"
+sed -i 's/#define BE_DEBUG_VAR_INFO               1/#define BE_DEBUG_VAR_INFO               0/' "$SRC/default/berry_conf.h"
 make -C "$SRC" -j4 CFLAGS='-Wall -Wextra -std=c99 -O2' LIBS='-lm' LFLAGS='' >/dev/null
 cp "$SRC/berry" "$BIN"

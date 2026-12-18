@@ -1,0 +1,815 @@
+# @name    Ping Pong Ladder
+# @desc    Gamer House ping pong ladder sim
+# @author  Adam
+# @version 1.0
+# @config  speed number "Speed" default=1 min=0.5 max=4 step=0.5
+# @config  curly bool "Curly Adam (back then)" default=true
+
+import math
+import json
+
+class PingPong
+  var speed, curly, rng, players, moves, shot, pre, arcs, pal, font, big7, callouts, trails, bcols, longarc
+  var ladder, last, block, ice_loser, alex_lost, sc, sc_t, last_ms
+
+  def init()
+    self.speed = store.get("speed") * 1.0
+    self.curly = store.get("curly")
+    var sd = now_ms() & 0xffffffff
+    if sd == 0 sd = 1 end
+    self.rng = sd
+    var D = json.load('{"font":{"U":108172453,".":34603008,"3":108140679,"D":103978147,"I":108070983,"R":106073251,"7":102828167,"8":108174503,"M":186177393,"V":102929573,"A":106077346,"J":102928516,"0":108172455,"E":108039207,"N":143963497,"S":103942182,"4":104996005,"9":108141735,"B":103976099,"W":186504753,"X":106072229,"F":101747751,"K":106073253," ":67108864,"1":108071010,":":33587232,"O":102929570,"P":101747875,"5":108141607,"~":33555456,"C":106988582,"T":102828103,"Y":102828197,"2":108043399,"G":107123750,"H":106077349,"-":100670464,"6":108174375,"#":106140901,"L":108037153,"!":34604065,"Z":108038279,"?":102762631,"Q":107058338},"shot":{"delay":450,"chop":820,"wall":820,"smash":330,"curve":720,"fastserve":520,"serve":800,"curveserve":700,"wallserve":520,"chopserve":520,"normal":650,"snake":780},"bcols":{"chopserve":8442111,"chop":8442111,"delay":6356960,"snake":5308272,"curve":12615935,"smash":16732192,"fastserve":16769104,"curveserve":12615935},"big7":{"E":205119783999,"!":71943949411,"C":204045583422,"T":176232206495,"A":190641587758,"B":188493579823,"I":205223235743,"H":190641587761},"callouts":{"ouch":["OUCH!","OW!"],"snake":["SNAKE!","HISS!","SNAKE!!"],"sorry":["SORRY!","SORRY!!"],"wall":["WALL!","WALL!!","THUD!"],"ace":["ACE!","ACED!"],"close":["CLOSE!"],"smashed":["SMASH!","BOOM!","SLAM!","WHACK!"],"fault":["FAULT","FAULT!"],"delayed":["DELAYED!","WAITED!"],"chop":["CHOP!","SPIN!","CHOPPED!"],"curved":["CURVED!","SWERVE!"],"netted":["NETTED","NET!"],"wallace":["WALL ACE"],"roller":["ROLLER!","ROLLIN\u0027!"]},"arcs":{"roll":[0,4,0.16,1.2,0.3,0,0.52,2.4,0.7,5,1,5],"normal":[0,4,0.28,1,0.5,2,0.72,5,1,4.2],"serve":[0,4,0.13,5,0.33,1.4,0.5,2.2,0.72,5,1,4.2],"wallserve":[0,4,0.14,5,0.32,0,0.5,2.4,0.74,5,1,4.2],"wall":[0,4,0.18,1.2,0.32,0,0.44,0.9,0.62,2.8,0.78,5,1,4.2],"clip":[0,4,0.3,1.6,0.5,4,0.62,3.2,0.74,5,1,4.2],"smash":[0,4.2,0.08,2.6,0.22,0.9,0.5,1.8,0.64,5,1,4.2],"chopserve":[0,4,0.14,5,0.3,2.6,0.5,2.6,0.7,5,1,4.2],"chop":[0,4,0.26,2.4,0.5,2.4,0.72,5,1,4.2],"delay":[0,7.1,0.2,4.2,0.36,1.4,0.5,2.1,0.72,5,1,4.2],"snake":[0,7.1,0.18,4.8,0.34,2.4,0.5,2,0.6,2.2,0.72,5,1,4.2],"edge":[0,4,0.35,1,0.66,2.4,0.86,5,0.94,5,1,8.5],"curve":[0,4,0.22,0.8,0.42,1.2,0.56,2.6,0.72,5,1,4.2],"fastserve":[0,4,0.12,5,0.3,1.2,0.5,1.9,0.66,5,1,4.2],"curveserve":[0,4,0.13,5,0.32,1.2,0.5,2.2,0.62,3.4,0.74,5,1,4.2]},"pre":{"delay":420,"snake":360},"pal":{"U":11569712,"J":2761776,"s":11559482,"H":5909002,"C":6340863,"Z":10146047,"w":9474192,"R":13635600,"Y":16764928,"Q":2773200,"k":3684408,"h":10114080,"K":7368816,"n":4857864,"S":15243882,"m":10498080,"E":1705984,"V":3026488,"W":16777215,"T":14209216},"trails":{"curve":[[0.05,7356576],[0.1,4860032],[0.15,2889808]],"snake":[[0.05,3190864],[0.1,1865784],[0.15,932896]],"smash":[[0.12,10107408],[0.24,5251080]]},"players":[["ALEX",16777215,0.993,0.72,0.7,0.006,[["normal",0.22],["chop",0.18],["curve",0.14],["snake",0.2],["wall",0.08],["smash",0.04],["delay",0.14]],0.3,0.4,0.14,0.16,0.04,0,0.25,["...hh...","..hHHh..",".HHSSHH.","sSESSESs",".SSSsSS.",".SSWWSS.","..SSSS..",".TTTTTT."],null,false,false,1,null,0.015,null,null,[11,0.008,0.1],1.6],["MAX",16748608,0.952,0.9,0.45,0.008,[["normal",0.6],["chop",0.15],["curve",0.05],["wall",0.1],["smash",0.1]],0.2,0.5,0.18,0.08,0.04,0,0,["..HHHH..",".HHHHHH.","HSSSSSSH","SSESSESS","HSSSsSSH","HSHHHHSH",".HSmmSH.",".VHHHHV."],null,false,false,1,null,null,null,null,null,1.8],["ADAM",5934335,0.943,0.55,0.45,0.008,[["normal",0.2],["chop",0.54],["curve",0.1],["wall",0.08],["delay",0.08]],0.2,0.45,0.14,0,0.07,0.4,0,["........","..nnnn..",".nSSSnn.","sSESSESs",".SSSsSS.",".SSmmSS.","Q.SSSS.Q","QQWQQWQQ"],[".hHhHhH.","HhHHhHhH","HHSSSSHH","hSESSESh",".SSSsSS.",".SSmmSS.","Q.SSSS.Q","QQWQQWQQ"],true,false,0.55,null,0.1,null,[8,2,0.012],null,2.3],["ALLEN",16764928,0.947,0.5,0.22,0.025,[["normal",0.45],["wall",0.1],["smash",0.45]],0.1,0.25,0.1,0.38,0.1,0,0,["..JJJJ..","JJJJSJJJ","JJSSSSJJ","SUEUUEUS",".SSSsSS.",".SWWWWS.","..SSSS..","SSWWWWSS"],null,false,true,1,0.13,null,0.07,[3,2,0.09],null,3.8],["ADRIAN",13148240,0.927,0.5,0.22,0.012,[["normal",0.85],["smash",0.15]],0.08,0,0.08,0.06,0.12,0,0,["..HHHH..",".HHHHHH.",".HSSSSH.",".SESSES.",".SSSsSS.",".SWWWWS.","..SSSS..",".wwwYww."],null,false,false,1,null,null,null,null,null,0.6],["CAMERON",10133672,0.9,0.4,0.1,0.012,[["normal",1]],0.06,0,0.08,0.06,0.22,0,0,[".HHHHh..","HHHHHHHh","HSSSSSHH","SwEwwEwS",".SSSsSS.",".SSSmmS.","..SSSS..",".VVVVVV."],null,false,false,1,null,null,null,null,null,0.45]],"moves":{"chopserve":[0,0.015],"wall":[0.09,0.04],"delay":[0.12,0.04],"smash":[0.26,0.12],"curve":[0.1,0.03],"chop":[0.08,0.02],"fastserve":[0,0.1],"curveserve":[0,0.025],"wallserve":[0,0.02],"serve":[0,0],"normal":[0,0],"snake":[0.12,0.03]},"longarc":[0,4,0.25,1.7,0.6,1.2,1,3.2]}')
+    self.shot = D["shot"]
+    self.pre = D["pre"]
+    self.moves = D["moves"]
+    self.arcs = D["arcs"]
+    self.longarc = D["longarc"]
+    self.pal = D["pal"]
+    self.players = D["players"]
+    self.callouts = D["callouts"]
+    self.trails = D["trails"]
+    self.bcols = D["bcols"]
+    self.font = D["font"]
+    self.big7 = D["big7"]
+    self.ladder = [0,1,2,3,4,5]
+    self.last = nil
+    self.block = nil
+    self.ice_loser = ""
+    self.alex_lost = false
+    self.sc = nil
+    self.sc_t = 0.0
+    self.last_ms = nil
+  end
+
+  def on_show()
+    self.last_ms = now_ms()
+  end
+
+  def rand()
+    var x = self.rng
+    x = (x ^ (x << 13)) & 0xffffffff
+    x = (x ^ (x >> 17)) & 0xffffffff
+    x = (x ^ (x << 5)) & 0xffffffff
+    self.rng = x
+    return (x >> 8) / 16777216.0
+  end
+
+  def rnd(v)
+    return int(math.floor(v + 0.5 + 0.0001))
+  end
+
+  def tw(s)
+    var wd = 0
+    for i : 0..size(s)-1
+      var g = self.font.find(s[i])
+      if g == nil g = self.font["?"] end
+      wd += ((g >> 25) & 7) + 1
+    end
+    var ink = wd - 1
+    return ink > 0 ? ink : 0
+  end
+
+  def text(x, y, s, c)
+    var x0 = self.rnd(x)
+    var px = x0
+    var yy = self.rnd(y)
+    for idx : 0..size(s)-1
+      var g = self.font.find(s[idx])
+      if g == nil g = self.font["?"] end
+      var gw = (g >> 25) & 7
+      for r : 0..4
+        for i : 0..gw-1
+          if (g >> (r * 5 + i)) & 1 pixel(px + i, yy - 5 + r, c) end
+        end
+      end
+      px += gw + 1
+    end
+    return px - x0
+  end
+
+  def mms(pieces)
+    var wd = 0
+    for p : pieces wd += self.tw(p[0]) + 1 end
+    var ink = wd - 1
+    if ink < 0 ink = 0 end
+    return (32 + ink) * 1000.0 / 21.0
+  end
+
+  def pc(k)
+    var aa = self.callouts[k]
+    return aa[int(self.rand() * size(aa))]
+  end
+
+  def head(i, x, y, t, flip, cold, mapch)
+    var pl = self.players[i]
+    var rows = pl[14]
+    if self.curly && pl[15] != nil rows = pl[15] end
+    var blink = ((t + i * 977) % 4300) < 130
+    for j : 0..7
+      var row = rows[j]
+      var ln = size(row)
+      for ii : 0..ln-1
+        var k = flip != 0 ? ln - 1 - ii : ii
+        var ch = row[k]
+        if ch == "." continue end
+        if blink && ch == "E" ch = "s" end
+        if mapch != "" && ch == "m" ch = mapch end
+        var c = self.pal.find(ch)
+        if cold > 0
+          var c2 = (ch == "S" || ch == "s" || ch == "E") ? 0x70b0ff : c
+          var cr = self.rnd(((c >> 16) & 255) * (1 - cold) + ((c2 >> 16) & 255) * cold)
+          var cg = self.rnd(((c >> 8) & 255) * (1 - cold) + ((c2 >> 8) & 255) * cold)
+          var cb = self.rnd((c & 255) * (1 - cold) + (c2 & 255) * cold)
+          c = (cr << 16) | (cg << 8) | cb
+        end
+        pixel(x + ii, y + j, c)
+      end
+    end
+  end
+
+  def spline(pts, p)
+    var n = size(pts) / 2
+    var i = 0
+    while i < n - 2 && p > pts[(i+1)*2] i += 1 end
+    var u = (p - pts[i*2]) / (pts[(i+1)*2] - pts[i*2])
+    var im = i > 0 ? i - 1 : 0
+    var i2 = i + 1
+    var i3 = i + 2 < n ? i + 2 : n - 1
+    var y0 = pts[im*2+1]
+    var y1 = pts[i*2+1]
+    var y2 = pts[i2*2+1]
+    var y3 = pts[i3*2+1]
+    var u2 = u * u
+    var u3 = u2 * u
+    return 0.5 * ((2 * y1) + (-y0 + y2) * u + (2 * y0 - 5 * y1 + 4 * y2 - y3) * u2 + (-y0 + 3 * y1 - 3 * y2 + y3) * u3)
+  end
+
+  def ball_at(s, p)
+    var fromL = s["by"] == 0
+    if s["roll"]
+      var qEnd = 14 / 15.0
+      var q
+      if p < 0.7 q = p
+      elif p < 0.86 q = 0.7 + (p - 0.7) * (qEnd - 0.7) / 0.16
+      else q = qEnd + (p - 0.86) / 0.14 * (1 - qEnd) end
+      var y
+      if p < 0.86
+        if p < 0.7 y = self.spline(self.arcs["roll"], p) else y = 5 end
+      else y = 5 + (p - 0.86) / 0.14 * 3.5 end
+      var x = fromL ? 8 + q * 15 : 23 - q * 15
+      return self.rnd(x) * 16 + self.rnd(y)
+    end
+    if !s["made"] && s["miss"] == "net"
+      var hitX = fromL ? 15 : 16
+      if p <= 0.55
+        var u = p / 0.55
+        var x = fromL ? 8 + u * (hitX - 8) : 23 - u * (23 - hitX)
+        var y = 4 - math.sin(3.141592653589793 * u) * 2.2
+        return self.rnd(x) * 16 + self.rnd(y)
+      end
+      return hitX * 16 + self.rnd(4.2 + (p - 0.55) / 0.45 * 3.0)
+    end
+    var mv = s["move"]
+    var pf = 0.0
+    if (mv == "delay" || mv == "snake") && !s["clip"] && !s["edge"] && s["made"]
+      var pr = self.pre[mv]
+      pf = pr / (pr + self.shot[mv] * 1.0)
+    end
+    if pf != 0 && p < pf
+      var w = p / pf
+      var y = 4.2 + 2.9 * (0.5 - 0.5 * math.cos(3.141592653589793 * w))
+      return (fromL ? 8 : 23) * 16 + self.rnd(y)
+    end
+    if pf != 0 p = (p - pf) / (1 - pf) end
+    if !s["made"]
+      if mv == "smash"
+        var q = p * 17.0 / 15.0
+        var x = fromL ? 8 + q * 15 : 23 - q * 15
+        var y = 4.2 - (p * 3 < 1 ? p * 3 : 1) * 0.8
+        return self.rnd(x) * 16 + self.rnd(y)
+      end
+      var ov = s.find("over")
+      if ov == nil ov = 2 end
+      var kk = (14 + ov) / 15.0
+      var edgeP = (14.5 / 15.0) / kk
+      var y
+      if p < edgeP y = self.spline(self.longarc, p / edgeP)
+      else y = 3.2 + (p - edgeP) / (1 - edgeP) * 5.3 end
+      var x = fromL ? 8 + (p * kk) * 15 : 23 - (p * kk) * 15
+      return self.rnd(x) * 16 + self.rnd(y)
+    end
+    var key = "normal"
+    if s["clip"] key = "clip"
+    elif s["edge"] key = "edge"
+    else key = mv end
+    var pts = self.arcs.find(key)
+    if pts == nil pts = self.arcs["normal"] end
+    var y = self.spline(pts, p)
+    if mv == "snake" && !s["clip"] && !s["edge"]
+      y = y + math.sin((p - 0.18) * 20) * 1.25 * math.sin(3.141592653589793 * (p / 0.85 < 1 ? p / 0.85 : 1))
+      if y < 0.7 y = 0.7 end
+    end
+    var x = fromL ? 8 + p * 15 : 23 - p * 15
+    return self.rnd(x) * 16 + self.rnd(y)
+  end
+
+  def pt(rx, mid, cx, typ, u)
+    if u < 0 u = 0.0
+    elif u > 1 u = 1.0 end
+    u = u * u * (3 - 2 * u)
+    var ln = typ <= 1 ? 3 : 4
+    var seg = u * (ln - 1)
+    var i = int(seg)
+    if i > ln - 2 i = ln - 2 end
+    var f = seg - i
+    var x0 = 0
+    var y0 = 0
+    var x1 = 0
+    var y1 = 0
+    if typ == 0
+      if i == 0 x0 = rx; y0 = 6; x1 = mid; y1 = 5
+      else x0 = mid; y0 = 5; x1 = cx; y1 = 4 end
+    elif typ == 1
+      if i == 0 x0 = rx; y0 = 6; x1 = mid; y1 = 7
+      else x0 = mid; y0 = 7; x1 = cx; y1 = 5 end
+    elif typ == 2
+      if i == 0 x0 = rx; y0 = 5; x1 = mid; y1 = 4
+      elif i == 1 x0 = mid; y0 = 4; x1 = cx; y1 = 4
+      else x0 = cx; y0 = 4; x1 = cx; y1 = 3 end
+    elif typ == 3
+      if i == 0 x0 = rx; y0 = 6; x1 = mid; y1 = 2
+      elif i == 1 x0 = mid; y0 = 2; x1 = cx; y1 = 2
+      else x0 = cx; y0 = 2; x1 = cx; y1 = 1 end
+    else
+      if i == 0 x0 = rx; y0 = 4; x1 = mid; y1 = 2
+      elif i == 1 x0 = mid; y0 = 2; x1 = cx; y1 = 2
+      else x0 = cx; y0 = 2; x1 = cx; y1 = 1 end
+    end
+    return self.rnd(x0 + (x1 - x0) * f) * 16 + self.rnd(y0 + (y1 - y0) * f)
+  end
+
+  def step(done)
+    var nx = done == nil ? 0 : done["next"]
+    if nx == 0
+      var a = -1
+      var b = -1
+      var pr = false
+      if self.last != nil
+        if self.last["climbed"] && self.players[self.last["winner"]][0] == "ALLEN"
+          var lw = self.last["winner"]
+          var rw = self.ladder.find(lw)
+          var okw = false
+          if rw > 0
+            var wb = self.ladder[rw-1]
+            if !(self.block != nil && self.block["a"] == lw && self.block["b"] == wb) okw = true end
+          end
+          if okw && self.rand() < 0.9 a = lw; b = self.ladder[rw-1] end
+        end
+      end
+      if a < 0
+        if self.rand() < 0.2
+          if self.rand() < 0.5 a = 2; b = 3 else a = 3; b = 2 end
+          pr = true
+        end
+      end
+      if a < 0
+        var total = 0.0
+        for i : 0..5
+          var li = self.ladder.find(i)
+          if li > 0
+            var bb = self.ladder[li-1]
+            if !(self.block != nil && self.block["a"] == i && self.block["b"] == bb)
+              total += self.players[i][24]
+            end
+          end
+        end
+        var x = self.rand() * total
+        var first_i = -1
+        for i : 0..5
+          var li = self.ladder.find(i)
+          var ok = false
+          if li > 0
+            var bb = self.ladder[li-1]
+            if !(self.block != nil && self.block["a"] == i && self.block["b"] == bb) ok = true end
+          end
+          if ok
+            if first_i < 0 first_i = i end
+            if a < 0
+              x -= self.players[i][24]
+              if x <= 0 a = i; b = self.ladder[li-1] end
+            end
+          end
+        end
+        if a < 0
+          a = first_i
+          var lf = self.ladder.find(a)
+          b = lf > 0 ? self.ladder[lf-1] : -1
+        end
+      end
+      var first = self.rand() < 0.5 ? 0 : 1
+      var u = 0.0
+      for j : 0..5 u += self.rand() end
+      var ca = self.players[a][2] + ((u - 3.0) / math.sqrt(0.5)) * self.players[a][5]
+      u = 0.0
+      for j : 0..5 u += self.rand() end
+      var cb = self.players[b][2] + ((u - 3.0) / math.sqrt(0.5)) * self.players[b][5]
+      var m = {"p":[a,b],"s":[0,0],"first":first,"cons":[ca,cb],"practice":pr}
+      var pieces
+      if pr
+        pieces = [["PRACTICE ~ ",0x888888],[self.players[a][0],self.players[a][1]],[" VS ",0x888888],[self.players[b][0],self.players[b][1]]]
+      else
+        var ra = self.ladder.find(a) + 1
+        var rb = self.ladder.find(b) + 1
+        pieces = [[self.players[a][0],self.players[a][1]],[" #" + str(ra) + " CHALLENGES ",0x888888],[self.players[b][0],self.players[b][1]],[" #" + str(rb),0x888888]]
+      end
+      self.sc = {"kind":"banner","pieces":pieces,"dur":self.mms(pieces),"next":1,"m":m}
+    elif nx == 1
+      var m = done["m"]
+      var ns0 = m["s"][0] + m["s"][1]
+      var sv = (ns0 / 2) % 2 != 0 ? 1 - m["first"] : m["first"]
+      var shots = []
+      var cons = [0.0, 0.0]
+      for sj : 0..1
+        var pls = self.players[m["p"][sj]]
+        var me = m["s"][sj]
+        var them = m["s"][1-sj]
+        var c = m["cons"][sj]
+        var early = pls[21]
+        if early != nil && me + them < 8 c += early end
+        var chk = pls[22]
+        if chk != nil && me >= chk[0] && me - them >= chk[1] c -= chk[2] end
+        var trh = pls[23]
+        if trh != nil && me + them >= trh[0] c += trh[1] end
+        cons[sj] = c
+      end
+      var by = sv
+      var in_p = 0.0
+      var nn = 0
+      var doover = 0
+      var rw = by
+      var ended = false
+      while nn < 60 && !ended
+        var pl = self.players[m["p"][by]]
+        var move
+        if nn == 0
+          var rv = self.rand()
+          var wv = pl[8]
+          var fv = wv + pl[10]
+          var cv = fv + pl[12]
+          var cuv = cv + pl[13]
+          move = rv < wv ? "wallserve" : (rv < fv ? "fastserve" : (rv < cv ? "chopserve" : (rv < cuv ? "curveserve" : "serve")))
+        else
+          var xr = self.rand()
+          var mvs = pl[6]
+          move = "normal"
+          if m.find("practice", false) && pl[0] == "ALLEN"
+            move = "smash"
+          elif m.find("practice", false) && pl[0] == "ADAM"
+            move = "chop"
+          else
+            for ev : mvs
+              xr -= ev[1]
+              if xr <= 0 move = ev[0]; break end
+            end
+          end
+        end
+        var err = 0.0
+        if move == "smash" && pl[19] != nil err = pl[19]
+        elif move == "delay" && pl[20] != nil err = pl[20]
+        elif move == "fastserve" err = pl[11]
+        else err = self.moves[move][1] end
+        var pmk
+        if nn == 0
+          var base = cons[by] + 0.06
+          if base > 0.998 base = 0.998 end
+          pmk = base - err
+        else
+          pmk = cons[by] - err - in_p * (1 - pl[3]) - nn * 0.012 * (1 - pl[4])
+        end
+        var made = self.rand() < pmk
+        var clip = false
+        var miss = nil
+        var over = nil
+        if !made
+          if move == "smash"
+            miss = self.rand() < 0.5 ? "net" : "long"
+          else
+            miss = int(self.rand() * 3) == 0 ? "net" : "long"
+          end
+          if nn > 0 && miss == "net" && self.rand() < 0.06
+            made = true; clip = true; miss = nil
+          end
+          if miss == "long" over = 1 + int(self.rand() * 3) end
+        end
+        if nn == 0 && !made
+          if doover == 0
+            doover = 1
+            continue
+          end
+        end
+        var edge = false
+        if made && !clip && nn > 0 && self.rand() < 0.004 edge = true end
+        var roll = false
+        if made && !clip && !edge && move == "wall" && nn > 0 && self.rand() < 0.04 roll = true end
+        var fm = miss
+        if edge || roll fm = nil end
+        shots.push({"by":by,"move":move,"made":made,"miss":fm,"clip":clip,"edge":edge,"roll":roll,"over":over})
+        if !made rw = 1 - by; ended = true; break end
+        if edge || roll rw = by; ended = true; break end
+        var th = nil
+        var thmm = pl[23]
+        if thmm != nil && m["s"][0] + m["s"][1] >= thmm[0] th = thmm end
+        if nn == 0
+          in_p = pl[7] + (th != nil ? th[2] : 0) + (move == "wallserve" ? pl[9] : 0) + (move == "fastserve" ? 0.10 : 0) + (move == "chopserve" ? 0.08 : 0) + (move == "curveserve" ? 0.08 : 0)
+        else
+          in_p = self.moves[move][0] * pl[18] * (th != nil ? 1.5 : 1.0)
+        end
+        by = 1 - by
+        nn += 1
+      end
+      if !ended rw = by end
+      var dur = 600.0
+      for sh : shots
+        var mv2 = sh["move"]
+        var d = 0
+        if sh["roll"] d = self.shot["smash"]
+        else d = self.shot.find(mv2, 700) + self.pre.find(mv2, 0) end
+        if !sh["made"] d = d * 11 / 10 end
+        dur += d
+      end
+      self.sc = {"kind":"rally","m":m,"r":{"winner":rw,"shots":shots},"sv":sv,"dur":dur,"next":2}
+    elif nx == 2
+      var m = done["m"]
+      var r = done["r"]
+      m["s"][r["winner"]] += 1
+      var s0 = m["s"][0]
+      var s1 = m["s"][1]
+      var df = s0 > s1 ? s0 - s1 : s1 - s0
+      if (s0 >= 11 || s1 >= 11) && df >= 2
+        var ch = m["p"][0]
+        var de = m["p"][1]
+        var win = s0 > s1 ? ch : de
+        var lose = win == ch ? de : ch
+        var climbed = false
+        if !m.find("practice", false)
+          climbed = win == ch
+          if climbed
+            var rr = self.ladder.find(de)
+            self.ladder[rr] = ch
+            self.ladder[rr+1] = de
+          end
+          self.block = {"a":lose,"b":win}
+          self.last = {"winner":win,"loser":lose,"climbed":climbed}
+        end
+        var hi = s0 > s1 ? s0 : s1
+        var lo = s0 > s1 ? s1 : s0
+        var rk = "#" + str(self.ladder.find(win) + 1)
+        var pra = m.find("practice", false)
+        var pieces = [[self.players[win][0],self.players[win][1]],[" WINS " + str(hi) + "-" + str(lo) + " ~ ",0xffffff],[pra ? "PRACTICE" : (climbed ? "NOW " + rk : "DEFENDS " + rk),0xffd000]]
+        self.alex_lost = self.players[lose][0] == "ALEX"
+        if self.alex_lost self.ice_loser = self.players[win][0] end
+        self.sc = {"kind":"result","m":m,"pieces":pieces,"dur":1200.0 + self.mms(pieces),"next":4}
+      else
+        var shots = r["shots"]
+        var nsh = size(shots)
+        var lastsh = shots[nsh-1]
+        var prev = nsh >= 2 ? shots[nsh-2] : nil
+        var mv = lastsh["move"]
+        var call = nil
+        if mv == "serve" || mv == "wallserve" || mv == "fastserve" || mv == "chopserve" || mv == "curveserve"
+          call = self.pc("fault")
+        else
+          var se = false
+          for s : shots
+            if s["clip"] || s["edge"] se = true; break end
+          end
+          if se
+            call = self.pc("sorry")
+          else
+            var sr = false
+            for s : shots
+              if s["roll"] sr = true; break end
+            end
+            if sr
+              call = self.pc("roller")
+            elif !lastsh["made"] && lastsh["miss"] == "long" && mv == "smash"
+              call = self.pc("ouch")
+            elif !lastsh["made"] && lastsh["miss"] == "long" && lastsh["over"] == 1
+              call = self.pc("close")
+            elif nsh == 2
+              call = prev["move"] == "wallserve" ? self.pc("wallace") : self.pc("ace")
+            elif nsh >= 12
+              call = str(nsh) + " HITS"
+            elif mv == "smash"
+              call = lastsh["miss"] == "net" ? self.pc("netted") : self.pc("ouch")
+            elif prev != nil && prev["move"] == "smash"
+              call = self.pc("smashed")
+            elif prev != nil && prev["move"] == "snake"
+              call = self.pc("snake")
+            elif prev != nil && prev["move"] == "delay"
+              call = self.pc("delayed")
+            elif prev != nil && prev["move"] == "wall"
+              call = self.pc("wall")
+            elif prev != nil && prev["move"] == "curve"
+              call = self.pc("curved")
+            elif prev != nil && prev["move"] == "chop"
+              call = self.rand() < 0.6 ? self.pc("chop") : nil
+            end
+          end
+        end
+        if call != nil
+          self.sc = {"kind":"call","m":m,"s":call,"c":self.players[m["p"][r["winner"]]][1],"dur":1100,"next":3}
+        else
+          self.sc = {"kind":"score","m":m,"dur":900,"next":1}
+        end
+      end
+    elif nx == 3
+      self.sc = {"kind":"score","m":done["m"],"dur":900,"next":1}
+    elif nx == 4 || nx == 5
+      if nx == 4 && self.alex_lost
+        var who = size(self.ice_loser) > 0 ? self.ice_loser : "SOMEONE"
+        var ip = [["ALEX LOST TO " + who + " ~ ICE BATH ~ ",0x9ad0ff],["BRRR",0xffffff],[" ~ L + RATIO LOSER",0xffd000]]
+        self.sc = {"kind":"icebath","dur":3600 + 700 + 7000 + self.mms(ip),"next":5}
+      else
+        var out = [["LADDER ",0x888888]]
+        for r : 0..5
+          var pl = self.ladder[r]
+          out.push([str(r+1) + " ",0x666666])
+          out.push([self.players[pl][0] + "  ",self.players[pl][1]])
+        end
+        self.sc = {"kind":"banner","pieces":out,"dur":self.mms(out),"next":0}
+      end
+    end
+  end
+
+  def draw()
+    var now = now_ms()
+    if self.last_ms == nil self.last_ms = now end
+    var dt = (now - self.last_ms) * self.speed
+    self.last_ms = now
+    if dt < 0 dt = 0.0 end
+    if self.sc == nil self.step(nil) end
+    self.sc_t += dt
+    while self.sc != nil && self.sc_t >= self.sc["dur"]
+      self.sc_t -= self.sc["dur"]
+      var done = self.sc
+      self.sc = nil
+      self.step(done)
+      self.sc_t = 0.0
+    end
+    clear()
+    if self.sc == nil return end
+    var k = self.sc_t
+    var kind = self.sc["kind"]
+    var t = now
+    var pieces = nil
+    var mk = 0.0
+    var table_m = nil
+    var score_m = nil
+    if kind == "rally"
+      table_m = self.sc["m"]
+    elif kind == "score"
+      table_m = self.sc["m"]
+      score_m = table_m
+    elif kind == "result"
+      if k < 1200
+        score_m = self.sc["m"]
+        table_m = score_m
+      else
+        pieces = self.sc["pieces"]
+        mk = k - 1200
+      end
+    elif kind == "banner"
+      pieces = self.sc["pieces"]
+      mk = k
+    elif kind == "call"
+      var s = self.sc["s"]
+      self.text((32 - self.tw(s)) >> 1, 6, s, self.sc["c"])
+    elif kind == "icebath"
+      if k > 11300
+        rect_fill(0, 0, 32, 8, 0)
+        var who = size(self.ice_loser) > 0 ? self.ice_loser : "SOMEONE"
+        pieces = [["ALEX LOST TO " + who + " ~ ICE BATH ~ ",0x9ad0ff],["BRRR",0xffffff],[" ~ L + RATIO LOSER",0xffd000]]
+        mk = k - 11300
+      elif k < 3600
+        var s7 = int(k / 600) % 2 == 0 ? "ICE" : "BATH!"
+        var wd = -1
+        for ii : 0..size(s7)-1 wd += ((self.big7[s7[ii]] >> 35) & 7) + 1 end
+        var bx = (32 - wd) >> 1
+        for ii : 0..size(s7)-1
+          var g = self.big7[s7[ii]]
+          var gw = (g >> 35) & 7
+          for r : 0..6
+            for i : 0..gw-1
+              if (g >> (r * 5 + i)) & 1 pixel(bx + i, r, 0x9ad0ff) end
+            end
+          end
+          bx += gw + 1
+        end
+      elif k < 4300
+        var k2 = k - 3600
+        self.head(0, 12, -4 + self.rnd(k2 / 700.0 * 3), t, 0, 0, "W")
+        for i : 0..9
+          var q = (k2 / 700.0) * 1.2 - i * 0.07
+          if q > 0 && q < 1
+            var xx = 8 + i * 1.8 + (i % 2 ? 1 : -1) * q * 3
+            var yy = 6 - math.sin(q * 3.141592653589793) * (3 + i % 3)
+            pixel(self.rnd(xx), self.rnd(yy), 0x9ad0ff)
+          end
+        end
+        rect_fill(5, 7, 22, 1, 0x1060c0)
+      else
+        var cold = (k - 4300) / 7000.0
+        if cold < 0 cold = 0.0
+        elif cold > 1 cold = 1.0 end
+        var shiver = (t / 55) % 2
+        self.head(0, 12 + shiver, cold > 0.6 ? 1 : 0, t, 0, cold, ((t / 90) % 2) != 0 ? "W" : "m")
+        for x : 6..25 pixel(x, 5, self.pal["K"]) end
+        rect_fill(7, 6, 18, 2, 0x1060c0)
+        for i : 0..5
+          var q = ((t * 100 + i * 51800) % 140000) / 140000.0
+          pixel(8 + (i * 7) % 16 + self.rnd(q * 2), 6 + (i % 2), 0xe0f4ff)
+        end
+        for i : 0..6
+          var q = ((t * 100 + i * 48800) % 80000) / 80000.0
+          var xx = 2 + (i * 11) % 29
+          if xx < 11 || xx > 20
+            var pq = 1 - q
+            var cc = self.pal["Z"]
+            var cr = int(((cc >> 16) & 255) * pq + 0.0001)
+            var cg = int(((cc >> 8) & 255) * pq + 0.0001)
+            var cb = int((cc & 255) * pq + 0.0001)
+            pixel(xx, self.rnd(4 - q * 5), (cr << 16) | (cg << 8) | cb)
+          end
+        end
+        if cold > 0.7
+          for i : 0..3
+            if ((t + i * 150) / 300) % 2 == 1
+              var xx = 5 + i * 7
+              pixel(xx, 1, 0xe0f4ff); pixel(xx+1, 1, 0xe0f4ff); pixel(xx, 2, 0xe0f4ff); pixel(xx+1, 2, 0xe0f4ff)
+            end
+          end
+        end
+      end
+    end
+    if table_m != nil
+      clear()
+      for x : 9..22
+        pixel(x, 6, 0x0a3a90)
+        pixel(x, 0, 0xd25a00)
+      end
+      pixel(9, 6, 0xffffff); pixel(22, 6, 0xffffff)
+      pixel(15, 4, self.pal["w"]); pixel(15, 5, self.pal["w"]); pixel(16, 4, self.pal["w"]); pixel(16, 5, self.pal["w"])
+      pixel(11, 7, self.pal["k"]); pixel(20, 7, self.pal["k"])
+      self.head(table_m["p"][0], 0, 0, t, 0, 0, "")
+      self.head(table_m["p"][1], 24, 0, t, 1, 0, "")
+    end
+    if kind == "rally"
+      var mm = self.sc["m"]
+      var rr = self.sc["r"]
+      var acc = 0.0
+      var cur = nil
+      var p = 1.0
+      for sh : rr["shots"]
+        var mv = sh["move"]
+        var d = 0
+        if sh["roll"] d = self.shot["smash"]
+        else d = self.shot.find(mv, 700) + self.pre.find(mv, 0) end
+        if !sh["made"] d = d * 11 / 10 end
+        if k < acc + d
+          cur = sh
+          p = (k - acc) / d
+          break
+        end
+        acc += d
+      end
+      for side : 0..1
+        var P = self.players[mm["p"][side]]
+        var hb = side == 0 ? 0 : 24
+        var cx = side == 0 ? 8 : 23
+        var rx = hb + (P[16] ? 6 : 1)
+        var mid = self.rnd((rx + cx) / 2.0)
+        var sm = cur != nil && cur["by"] == side && cur["move"] == "smash"
+        var scoop = cur != nil && cur["by"] == side && (cur["move"] == "delay" || cur["move"] == "snake") && !cur["clip"] && !cur["edge"]
+        var pen = P[17]
+        var typ = 0
+        if scoop typ = 1 elif sm typ = pen ? 4 : 3 elif pen typ = 2 end
+        var u = 0.0
+        if cur != nil && cur["by"] == side
+          if scoop
+            var pr = self.pre[cur["move"]]
+            var pf = pr / (pr + self.shot[cur["move"]] * 1.0)
+            if p < pf
+              u = 0.5 * (p / pf)
+            else
+              var fl = (p - pf) / (1 - pf)
+              if fl < 0.3 u = 0.5 + 0.5 * (fl / 0.3)
+              elif fl < 0.65 u = 1 - (fl - 0.3) / 0.35 end
+            end
+          else
+            if p < 0.25 u = p / 0.25
+            elif p < 0.55 u = 1 - (p - 0.25) / 0.30 end
+          end
+        end
+        var q = self.pt(rx, mid, cx, typ, u)
+        var px = q / 16
+        var py = q % 16
+        if u > 0.03 && u < 0.97
+          var um = u - 0.22
+          if um < 0 um = 0.0 end
+          var qt = self.pt(rx, mid, cx, typ, um)
+          pixel(qt / 16, qt % 16, 0x601010)
+        end
+        var R = self.pal["R"]
+        pixel(px, py-1, R); pixel(px+1, py-1, R); pixel(px, py, R); pixel(px+1, py, R)
+        if pen
+          pixel(px-1, py-1, 0xe89a6a); pixel(px-1, py, 0xe89a6a)
+        else
+          pixel(px, py+1, 0x8a4a10)
+        end
+      end
+      if cur != nil
+        var wallHit = (cur["move"] == "wall" || cur["move"] == "wallserve") && p > 0.27 && p < 0.95
+        var hx = cur["by"] == 0 ? 13 : 18
+        var e1 = (p - 0.27) / 0.15
+        if e1 < 0 e1 = 0.0
+        elif e1 > 1 e1 = 1.0 end
+        var e2 = (p - 0.42) / 0.53
+        if e2 < 0 e2 = 0.0
+        elif e2 > 1 e2 = 1.0 end
+        var env = p < 0.42 ? math.sin(3.141592653589793 / 2 * e1) : math.cos(3.141592653589793 / 2 * e2)
+        var bp = self.ball_at(cur, p)
+        var bx = bp / 16
+        var by = bp % 16
+        var tr = self.trails.find(cur["move"])
+        if tr != nil
+          for e : tr
+            var pp = p - e[0]
+            if pp < 0 pp = 0.0 end
+            var qt = self.ball_at(cur, pp)
+            pixel(qt / 16, qt % 16, e[1])
+          end
+        end
+        if wallHit
+          var dip = 2.4 * env
+          for x2 : 9..22
+            var d = x2 - hx
+            var ad = d < 0 ? -d : d
+            var de = ad - 1
+            if de < 0 de = 0 end
+            var dd = de * de
+            var dy = dip * (1 - math.exp(-dd / 2.0)) * math.exp(-dd / 70.0)
+            pixel(x2, 0, 0)
+            var hue = self.rnd((x2 - 9) * 20 + t * 1.0) % 360
+            if hue < 0 hue += 360 end
+            var seg = hue / 60
+            var rem = hue % 60
+            var xr = (rem * 17 + 2) / 4
+            var col = 0
+            if seg == 0 col = (255 << 16) | (xr << 8)
+            elif seg == 1 col = (xr << 16) | (255 << 8)
+            elif seg == 2 col = (255 << 8) | xr
+            elif seg == 3 col = (xr << 8) | 255
+            elif seg == 4 col = (xr << 16) | 255
+            else col = (255 << 16) | xr end
+            pixel(x2, self.rnd(dy), col)
+          end
+        end
+        if cur["clip"] && math.abs(p - 0.5) < 0.07
+          pixel(bx-1, 4, 0xffffff); pixel(bx, 4, 0xffffff); pixel(bx+1, 4, 0xffffff)
+        end
+        if cur["edge"] && p > 0.84 && p < 0.95
+          var ex = cur["by"] == 0 ? 22 : 9
+          pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff)
+        end
+        var bc = cur["roll"] ? 0xff5020 : self.bcols.find(cur["move"], 0xffa040)
+        pixel(bx, by, bc)
+      end
+    end
+    if score_m != nil
+      rect_fill(9, 0, 14, 6, 0)
+      var sa = str(score_m["s"][0])
+      var sb = str(score_m["s"][1])
+      var ss0 = score_m["s"][0]
+      var ss1 = score_m["s"][1]
+      var nsc = ss0 + ss1
+      var sv = (nsc / 2) % 2 != 0 ? 1 - score_m["first"] : score_m["first"]
+      self.text(8 + ((8 - self.tw(sa)) >> 1), 5, sa, self.players[score_m["p"][0]][1])
+      self.text(16 + ((8 - self.tw(sb)) >> 1), 5, sb, self.players[score_m["p"][1]][1])
+      pixel(sv == 0 ? 8 : 23, 3, 0xffa040)
+      if ss0 >= 10 && ss1 >= 10 && !((ss0 >= 11 || ss1 >= 11) && math.abs(ss0 - ss1) >= 2)
+        clear()
+        var lead = ss0 == ss1 ? -1 : (ss0 > ss1 ? 0 : 1)
+        var s = lead < 0 ? "DEUCE" : "ADV " + self.players[score_m["p"][lead]][0]
+        if self.tw(s) > 32 s = self.players[score_m["p"][lead]][0] end
+        self.text((32 - self.tw(s)) >> 1, 6, s, lead < 0 ? 0xffffff : self.players[score_m["p"][lead]][1])
+      end
+    end
+    if pieces != nil
+      var x = 32 - mk * 21 / 1000.0
+      for p : pieces x += self.text(x, 6, p[0], p[1]) end
+    end
+  end
+end
+
+return PingPong()
