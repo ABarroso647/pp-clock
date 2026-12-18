@@ -154,19 +154,20 @@ resets them to defaults.
 
 ## 4. Sharing with Alex / 1Password
 
-Nothing secret belongs in the repo. Put a shared 1Password item (vault shared with Alex)
-with:
+Nothing secret belongs in the repo. The clock's name `pp-clock` (`http://pp-clock.local`) is a
+local mDNS hostname — safe to put in GitHub/1Password. Your home Wi-Fi name/password and the
+clock's LAN IP aren't needed by Alex or the repo (the IP depends on DHCP/network, and the clock
+is set up on whatever 2.4 GHz Wi-Fi it's near — see below).
+
+Put one 1Password item in a vault shared with Alex:
 
 - **Repo:** https://github.com/ABarroso647/conte_clock
-- **Clock hostname:** `pp-clock.local` (on the same LAN; mDNS support needed — use the IP if
-  `.local` doesn't resolve)
-- **Clock IP:** e.g. `192.168.X.XX` (DHCP may change it; optionally reserve it in your
-  router, or just use `pp-clock.local`)
-- **Wi-Fi:** your network **name** and **password**, only if Alex will use *your* clock
-- **AWTRIX login:** username/password if you enable Settings → authentication. It is off
-  by default, so anyone on your LAN can open the clock web UI until you turn it on.
+- **Clock name:** `pp-clock` → open `http://pp-clock.local` when your device is on the same Wi-Fi as the clock
+- **AWTRIX login:** username/password only if you enable authentication in AWTRIX Settings. It is
+  off right now, so anyone on the clock's LAN can open its web UI.
 
-`.env` stays on the machine and is gitignored; the script contains no keys or credentials.
+`.env` stays on the machine and is gitignored; the Berry script contains no credentials. No
+GitHub repository/action secrets are needed — deployment runs on the local LAN, not in the cloud.
 
 ### What Alex does with the clock (no flashing, no install)
 
