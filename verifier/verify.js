@@ -324,6 +324,20 @@ for (const byFirst of [0, 1]) {
   for (const t of [0, 400, 800, 1200, 1600, 2400, 3200, 5000, 10000]) {
     addScene(`lineup_${t}`, "lineup", {}, 0, t);
   }
+  const peopleVals = [
+    { b: 0, bs: "0%", t: "--" },
+    { b: 15, bs: "15%", t: "-1.0^C" },
+    { b: 50, bs: "50%", t: "27.8^C" },
+    { b: 71, bs: "71%", t: "27.8^C" },
+    { b: 100, bs: "100%", t: "0.0^C" },
+  ];
+  const peopleKs = [0, 1500, 3999, 4000, 4700, 5499, 5500, 6300, 7000];
+  for (let pi = 0; pi < peopleVals.length; pi++) {
+    for (let ki = 0; ki < peopleKs.length; ki++) {
+      const v = peopleVals[pi], k = peopleKs[ki];
+      addScene(`people_${pi}_${ki}`, "people", { b: v.b, bs: v.bs, t: v.t }, k, 1000 + ki * 733);
+    }
+  }
 }
 
 const engineCfg = [
@@ -440,8 +454,8 @@ for (const cfg of engineCfg) {
   compareFrames("ice", iceCfg, jsRes);
 }
 
-if (berryButtons === "B banner true banner true true true lineup true - banner") {
-  console.log("ok  button overlays: left=banner, right=lineup, select=dismiss, match paused under overlay");
+if (berryButtons === "B banner true banner true true true true people 71% 27.8^C true true true - true banner") {
+  console.log("ok  button overlays: left=loops ladder, right=loops people+sensors, select=returns, match paused");
 } else {
   failures++;
   console.error("MISMATCH buttons: " + berryButtons);

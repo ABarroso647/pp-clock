@@ -6,17 +6,19 @@ draws everything on the clock itself. Once installed, **it needs no Wi-Fi, inter
 server** — Wi-Fi is only used to reach the clock's web UI and to install/update scripts.
 Repo: https://github.com/ABarroso647/conte_clock
 
-> **Using our clock? Don't flash it.** A "Fresh install" erases Wi-Fi, settings and all
-> scripts including `pingpong`. No USB, flashing or install is needed to use the clock —
-> see **Section 2 (Wi-Fi)** and **Section 4 (sharing)**. Section 1 is only for a **separate,
-> brand-new/factory TC001** that is not already running AWTRIX NG.
+To use the clock we already set up, no USB, flashing or install step is needed: connect to
+the same Wi-Fi and follow **Section 2 (Wi-Fi)**; what Alex does is in **Section 4**. (Section 1
+is for a separate brand-new/factory TC001 that isn't already running AWTRIX NG.) Running a
+"Fresh install" on a clock replaces its Wi-Fi settings, settings and all scripts including
+`pingpong` with a clean system.
 
 ---
 
-## 1. Only for a separate brand-new/factory TC001 (do NOT run on the shared clock)
+## 1. For a separate brand-new/factory TC001
 
-You need a USB-C **data** cable (the charge-only cable in the box may not show up as a
-port) and a desktop browser **Chrome, Edge or Opera**.
+This is for a different clock that doesn't already run AWTRIX NG. You need a USB-C **data**
+cable (the charge-only cable in the box may not show up as a port) and a desktop browser
+**Chrome, Edge or Opera**.
 
 1. Plug the clock into the computer with the USB-C data cable.
 2. Open <https://blueforcer.github.io/awtrix-ng/esp32/getting-started/flashing/>.
@@ -62,8 +64,8 @@ port) and a desktop browser **Chrome, Edge or Opera**.
      UI need a 2.4 GHz network.
 
 **Factory-firmware look-alike:** if the display scrolls `WiFi` then `192.168.4.1`, that is the
-original Ulanzi firmware setup screen, not AWTRIX NG — don't configure it there; ask Adam.
-Do **not** flash the shared clock to fix it.
+original Ulanzi firmware setup screen, not AWTRIX NG — ask Adam for help; that screen isn't
+part of the AWTRIX NG clock.
 
 **Buttons:** On/off manually = hold **Left + Right** (top outer buttons) ~3 s. Reset =
 paperclip in the back reset hole ~1 s. Battery = 4400 mAh (~5 h); leave it on a 5 V USB-C
@@ -111,14 +113,17 @@ scripts/apps.sh status    # prints enabled apps + currentApp, fps, battery
 
 ### Clock buttons
 
-- **Left** (top left): shows the **LADDER** standings banner (scrolls once), then resumes the match.
-- **Right** (top right): shows **all six** faces panning side to side for 5 s, then resumes.
-- **OK** (middle): dismisses the overlay and returns to the match immediately. When nothing is
-  showing, OK is left to AWTRIX (so it does not get captured).
+- **Left** (top left): switches the clock to the **LADDER** standings repeating continuously.
+- **Right** (top right): switches the clock to the **people loop** — all six faces bouncing,
+  cycling every 7 s with a **battery icon + %** page (1.5 s) and a **thermometer icon +
+  temperature** page (1.5 s, one decimal °C from the TC001's built-in sensor, e.g. `27.8°C`).
+  Battery colours: green ≥50%, yellow 20–49%, red <20%.
+- **OK** (middle): returns to the game and resumes from the exact paused point. When no
+  overlay is showing, OK is left to AWTRIX.
 
-The match is paused while an overlay shows and continues from the same point afterwards.
-Between matches the next match banner starts immediately — the ladder is **not** scrolled
-automatically; press **Left** to see standings. No fixed match order; win/loss totals are not
+While the leaderboard or people loop is on, the match **sits paused** at the current point
+until OK — there's nothing to wait for. Between matches the next match banner starts
+immediately; the ladder is only shown via Left. No fixed match order; win/loss totals are not
 persisted (rebooting/reinstalling resets the ladder) — see README "How it plays".
 
 ### Settings
@@ -132,7 +137,7 @@ Web UI → **Apps** → gear on the `pingpong` row:
 
 ### Updating the app
 
-AWTRIX NG keeps the old compiled script while uploading a replacement; for this ~27 KB
+AWTRIX NG keeps the old compiled script while uploading a replacement; for this ~25 KB
 script an in-place replace can return **HTTP 507 `not enough memory`**. To update:
 
 1. Delete the old script first: web UI **Scripts** → `pingpong` → delete, or
@@ -163,14 +168,21 @@ with:
 
 `.env` stays on the machine and is gitignored; the script contains no keys or credentials.
 
-### If Alex is using our clock
+### What Alex does with our clock
 
-**Nothing to flash and nothing to install.** Flashing/Fresh install on this clock would erase
-Wi-Fi, settings and our `pingpong` script. He just joins the same home Wi-Fi as the clock
-(ask Adam or check the shared 1Password item for the network/password) and opens
-`http://pp-clock.local` (or its current IP) from a browser; the app plays on its own. The
-clock buttons work directly. Using it from his own house would require a VPN into our LAN —
-AWTRIX is LAN-only out of the box and no port forwarding is configured.
+The clock is already set up; using it takes no USB, flashing or install step.
+
+1. Join the same home Wi-Fi as the clock (network name/password in the shared 1Password item
+   or ask Adam).
+2. Open `http://pp-clock.local` in a browser, or the clock's current LAN IP if `.local`
+   doesn't resolve.
+3. The game runs on its own. Use the top buttons: Left = looping leaderboard, Right = looping
+   people + battery + temperature, OK = back to the paused game.
+4. Settings are in the web UI under Apps → gear on `pingpong` (or ask Adam).
+
+(A "Fresh install"/flash on this clock would replace its Wi-Fi, settings and scripts
+including `pingpong` with a clean system, so it isn't part of using the app.) Using the clock
+from his own house would need a VPN into this LAN — AWTRIX is LAN-only out of the box.
 
 ---
 
@@ -182,15 +194,15 @@ node verifier/verify.js
 
 Builds a host Berry interpreter with the TC001's single-float numeric config (first run
 clones `berry-lang/berry`, pinned) and compares the Berry app against
-`prototype/pingpong-sim.html`: 568 full 32×8 framebuffers for every move/player/score/callout/
-ice-bath scene, plus seeded frame-by-frame simulation runs and ladder state. Exits `PASS`
+`prototype/pingpong-sim.html`: 613 full 32×8 framebuffers for every move/player/score/callout/ice-bath/people/battery/
+temperature scene, plus seeded frame-by-frame simulation runs, button-loop checks and ladder state. Exits `PASS`
 or shows the first differing pixel/frame.
 
 ## 6. Troubleshooting quick table
 
 | Symptom | Fix |
 |---|---|
-| Display shows `WiFi` then `192.168.4.1`, page says "WiFi data saved…" | Factory Ulanzi firmware (not AWTRIX NG) — ask Adam; do not flash the shared clock. |
+| Display shows `WiFi` then `192.168.4.1`, page says "WiFi data saved…" | Factory Ulanzi firmware (not AWTRIX NG) — ask Adam for help; that page isn't part of the AWTRIX NG clock. |
 | Continuous high-pitched beep after flashing, buttons dead | Still in bootloader: paperclip into back reset hole ~1 s; close flasher tab; unplug/replug USB. |
 | Flasher can't find port | Use a USB **data** cable; install CH340 driver; check Device Manager → Ports. |
 | `AP MODE` after Wi-Fi save | Wrong password or 5 GHz-only network; use a 2.4 GHz SSID and rejoin `awtrixng-xxxxxx`. |

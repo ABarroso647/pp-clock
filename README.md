@@ -11,39 +11,47 @@ server** — Wi-Fi is only for the clock's web UI and for installing/updating sc
 
 ## Using the clock (for Alex / anyone on the same Wi-Fi)
 
-**Do not flash, factory-reset or run a "Fresh install" on this clock.** It already has
-AWTRIX NG and the ping pong app; flashing it erases the Wi-Fi settings, all scripts including
-`pingpong`, and our settings. No USB cable or install step is needed to use it.
+The clock is already set up with AWTRIX NG and the ping pong app — using it needs no USB
+cable, no flashing and no install step.
 
-1. Connect your phone/laptop to the **same Wi-Fi network** as the clock (it must have a
-   2.4 GHz radio; the clock doesn't need internet, just the local network).
-2. Open **`http://pp-clock.local`** in a browser. If `.local`/mDNS doesn't resolve, use the
-   clock's LAN IP instead — check your router's device list for hostname `Pp-clock`, or
-   reboot the clock and read the IP it flashes on the display for a few seconds.
+1. Connect your phone/laptop to the **same Wi-Fi network** as the clock (any 2.4 GHz or
+   dual-band network works; the app only needs the local network).
+2. Open **`http://pp-clock.local`** in a browser. If `.local` doesn't resolve, use the
+   clock's current LAN IP — check your router's device list for hostname `Pp-clock`, or
+   power-cycle the clock and read the IP it flashes on the display for a few seconds.
    (The saved IP is in 1Password; DHCP can change it.)
-3. The app plays on its own. You don't need to open the web UI unless you want settings or
-   to switch other clock apps back on.
+3. The app plays on its own. The web UI is only needed for settings or switching other
+   clock apps back on.
 
 **Buttons on top of the clock:**
 
 | Button | What it does |
 |---|---|
-| **Left** | Shows the **LADDER** standings banner (scrolls once), then back to the match |
-| **Right** | Shows **all six faces** panning side-to-side for 5 s, then back to the match |
-| **OK** | Dismisses the overlay and returns to the match; otherwise left to AWTRIX |
+| **Left** | Switches the clock to the **LADDER** standings looping continuously |
+| **Right** | Switches to the **people loop**: all six faces bouncing, cycling with a **battery icon + %** page and a **thermometer icon + temperature** page |
+| **OK** | Returns to the game, resuming exactly where it paused |
 
-- The match pauses while an overlay is up and resumes at the same point.
-- Between matches the clock goes **straight into the next match** — the ladder standings
-  aren't scrolled automatically; press **Left** when you want to see them.
+- While the leaderboard or people view is showing, the match **sits paused** at the current
+  point until you press **OK** — there's nothing to wait for.
+- People loop timing: faces bounce for 4 s, then battery (~1.5 s), then temperature (~1.5 s),
+  repeating every 7 s until OK. Battery icon is green ≥50%, yellow 20–49%, red <20%; text shows
+  e.g. `71%`. Temperature shows one decimal, e.g. `27.8°C` (read from the TC001's built-in
+  sensor inside the case, so it reads slightly warm). Both values refresh about once a second.
+- Between matches the clock goes straight into the next match banner; the ladder standings
+  aren't scrolled automatically — press **Left** whenever you want them.
 - Settings: web UI → **Apps** → gear on `pingpong` → `speed` (0.5–4, default 1) and `curly`
   (Adam's curly hair, default on).
 
+The clock already has its setup done. If a "Fresh install"/flash were run on it, that replaces
+its Wi-Fi settings, settings and all scripts (including `pingpong`) with a clean system —
+it isn't part of using or updating the app.
+
 ## Wi-Fi guide
 
-The app itself works on the clock with no Wi-Fi/internet; Wi-Fi is only for the AWTRIX NG
-web UI (`http://pp-clock.local`) and installing/updating scripts.
+The app works on the clock with no Wi-Fi/internet; Wi-Fi is only for the AWTRIX NG web UI
+(`http://pp-clock.local`) and installing/updating scripts.
 
-**Normal use (home Wi-Fi already saved):**
+**Home Wi-Fi already saved:**
 - Join your usual home Wi-Fi, then open `http://pp-clock.local` or the clock's current IP.
 - If the IP stopped working: DHCP gave the clock a new address. Find hostname `Pp-clock` in
   your router's device list, try `http://pp-clock.local`, or power-cycle the clock and note
@@ -58,27 +66,29 @@ web UI (`http://pp-clock.local`) and installing/updating scripts.
 4. Rejoin your home Wi-Fi. The clock connects and shows its real IP (like `192.168.X.XX`) on
    the display for a few seconds. Open `http://pp-clock.local` or that IP.
    - Still `AP MODE` = wrong password, 5 GHz-only network, or router off. Rejoin the hotspot
-     and fix the Wi-Fi entry (AWTRIX retries every 30 s while no one is on the hotspot).
+     and correct the Wi-Fi entry (AWTRIX retries every 30 s while nobody is on the hotspot).
    - A new router/network is fine: the app needs no internet; only this setup needs the new
      2.4 GHz network.
 
-**If the display scrolls `WiFi` then `192.168.4.1`:** that's the Ulanzi *factory* setup screen,
-not AWTRIX NG. Stop — don't configure it there; ask Adam (do not flash the clock).
+**If the display scrolls `WiFi` then `192.168.4.1`:** that's the Ulanzi *factory* firmware setup
+screen, not AWTRIX NG. Stop there and ask Adam — don't enter Wi-Fi details into it.
 
 ## Sharing with Alex (1Password)
 
-Nothing secret belongs in the repo. Put a 1Password item in a vault shared with Alex with:
+Put one 1Password item in a vault shared with Alex:
 
 - **Repo:** https://github.com/ABarroso647/conte_clock
-- **Clock hostname:** `pp-clock.local` (same LAN; if `.local` doesn't resolve use the IP)
+- **Clock hostname:** `pp-clock.local` (same LAN; use the IP if `.local` doesn't resolve)
 - **Clock IP:** current LAN IP, e.g. `192.168.X.XX` (DHCP may change it — see Wi-Fi guide)
 - **Wi-Fi:** your network name and password if he'll connect to your Wi-Fi/clock
-- **AWTRIX login:** username/password only if you enable authentication in Settings.
-  It is off by default, so anyone on your LAN can open the clock web UI until you turn it on.
+- **AWTRIX login:** username/password if you enable authentication in Settings. It is off by
+  default, so anyone on your LAN can open the clock web UI until you turn it on.
 
-`.env` is local and gitignored; the Berry script contains no credentials. Alex uses the
-clock through the same Wi-Fi/browser/buttons above — **no flashing and no separate install**.
-Using it from his own house would need a VPN into your LAN (AWTRIX is LAN-only by default).
+`.env` is local and gitignored; the Berry script contains no credentials.
+
+**What Alex does with this clock:** join the same Wi-Fi, open `http://pp-clock.local` (or the
+IP), and use the buttons — the app runs by itself, so nothing else is needed. Using it from
+his own house would need a VPN into this LAN (AWTRIX is LAN-only by default).
 
 ## How it plays
 
@@ -92,10 +102,10 @@ Using it from his own house would need a VPN into your LAN (AWTRIX is LAN-only b
   (games to 11, win by 2, serve changes every 2 points, walls allowed). Winning a challenge
   swaps the two players on the ladder; a winner's name/score banner and call-outs play, and
   an Alex loss triggers the ice bath.
-- **No persistent game totals are stored right now.** The ladder order, last result and the
-  next-match block live in RAM only; rebooting or re-uploading the script resets everyone to
-  the initial ladder (Alex, Max, Adam, Allen, Adrian, Cameron). Per-match win/loss totals and
-  all-time scores aren't kept or displayed — say if you want those saved.
+- **No persistent game totals are stored.** The ladder order, last result and next-match block
+  live in RAM only; rebooting or re-uploading the script resets everyone to the initial ladder
+  (Alex, Max, Adam, Allen, Adrian, Cameron). Per-player win/loss totals and all-time scores
+  aren't kept or displayed — say if you want those saved.
 
 ## Easy commands (owner machine / repo)
 
@@ -113,29 +123,25 @@ The web UI **Apps** tab does the same toggles visually (switch apps on/off, drag
 
 **Updating `pingpong`:** replacing the script in place can return **HTTP 507 not enough
 memory** because the old compiled copy is still loaded. Delete the old script first
-(`curl -X DELETE http://$AWTRIX_HOST/api/v1/apps/pingpong`), deploy the new file, then run
-`scripts/apps.sh only-pingpong`. If an upload still says 507, reboot the clock first. Reinstalling
-the script resets the in-memory ladder and the `speed`/`curly` settings to defaults.
-
-> **Flashing note:** only a brand-new/factory TC001 that is *not* already running AWTRIX NG
-> would ever need USB flashing (then follow the official AWTRIX NG guide on that separate
-> device). Never run Fresh install on the shared clock — it wipes Wi-Fi, settings and our app.
-> For the old bootloader/reset/COM-port notes see [USER.md](USER.md).
+(`curl -X DELETE http://$AWTRIX_HOST/api/v1/apps/pingpong`), reboot the clock to defragment
+(`POST /api/v1/device/reboot`), upload the new file, then run `scripts/apps.sh only-pingpong`.
+Reinstalling resets the in-memory ladder and the `speed`/`curly` settings to defaults.
 
 ## Verifier — `node verifier/verify.js`
 
 Compares `apps/pingpong.ax` against [`prototype/pingpong-sim.html`](prototype/pingpong-sim.html):
 
 - runs the app in a host Berry interpreter built with the TC001's single-precision float
-  config (first run clones/builds pinned `berry-lang/berry`) and AWTRIX drawing stubs that
-  reject non-integer pixel coords;
+  config (first run clones/builds pinned `berry-lang/berry`) and AWTRIX drawing/sensor stubs
+  that reject non-integer pixel coords;
 - runs the JS prototype in a Node `vm` with a minimal DOM stub and the same xorshift32 PRNG;
-- compares **568 full 32×8 framebuffers** (every move × both sides, clip/edge/roll/net/long-miss
+- compares **613 full 32×8 framebuffers** (every move × both sides, clip/edge/roll/net/long-miss
   variants, heads/paddles, scores/deuce/adv, banners/marquee, all call-outs, ice-bath phases,
-  lineup panning);
+  lineup panning, people/battery/temperature pages);
 - compares seeded frame-by-frame pixel hashes, scene kinds and final ladder state over
   multi-minute simulation runs, plus a forced Alex loss through `result → ice bath → next match`;
-- checks clock button overlays (left banner / right lineup / OK dismiss / match paused);
+- checks clock buttons (left loops ladder, right loops people + sensor values, OK returns to a
+  paused match);
 - checks the prototype's **109/109** self-tests.
 
 Exits `0` with `PASS`, otherwise names the first differing pixel/frame. Berry build cache is
