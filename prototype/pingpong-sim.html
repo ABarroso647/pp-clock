@@ -362,7 +362,7 @@ const TABLE_L = 9, TABLE_R = 22, NET = 15;
 const SHOT_MS = { serve: 800, wallserve: 520, fastserve: 520, chopserve: 520, curveserve: 700, normal: 650, chop: 820, curve: 720, snake: 780, delay: 450, wall: 820, smash: 330 };   // flight time (ms) of each move; wall/fast/chop serves are fast; the delayed return is a QUICK scoop
 const PRE_MS = { delay: 420, snake: 360 };   // the wait before the flight: ball hangs off the table end and drops below it
 const shotMs = s => (s.roll ? SHOT_MS.smash : (SHOT_MS[s.move] ?? 700) + (PRE_MS[s.move] || 0)) * (s.made ? 1 : 1.1);   // a roller flies as fast as a smash
-const preFrac = s => (s.move === "delay" || s.move === "snake") && !s.clip && !s.edge && s.made ? PRE_MS[s.move] / (PRE_MS[s.move] + SHOT_MS[s.move]) : 0;
+const preFrac = s => (s.move === "delay" || s.move === "snake") && !s.clip && !s.edge ? PRE_MS[s.move] / (PRE_MS[s.move] + SHOT_MS[s.move]) : 0;
 function spline(pts, p) {   // smooth Catmull-Rom through [p, y] keyframes
   const n = pts.length; let i = 0; while (i < n - 2 && p > pts[i + 1][0]) i++;
   const u = (p - pts[i][0]) / (pts[i + 1][0] - pts[i][0]), g = j => pts[Math.max(0, Math.min(n - 1, j))][1];
@@ -376,7 +376,7 @@ const ARCS = {
   normal:    [[0, 4], [0.28, 1.0], [0.50, 2.0], [0.72, 5], [1, 4.2]],
   chop:      [[0, 4], [0.26, 2.4], [0.50, 2.4], [0.72, 5], [1, 4.2]],
   curve:     [[0, 4], [0.22, 0.8], [0.42, 1.2], [0.56, 2.6], [0.72, 5], [1, 4.2]],   // floats, then dips late
-  snake:     [[0, 7.1], [0.20, 4.0], [0.36, 1.5], [0.50, 2.0], [0.72, 5], [1, 4.2]],   // flight after the wait (PRE_MS), scooped from below the table; weave added in ballAt
+  snake:     [[0, 7.1], [0.18, 4.8], [0.34, 2.4], [0.50, 2.0], [0.60, 2.2], [0.72, 5], [1, 4.2]],   // flight after the wait (PRE_MS), scooped from below the table; weave added in ballAt
   wall:      [[0, 4], [0.18, 1.2], [0.32, 0], [0.50, 2.4], [0.72, 5], [1, 4.2]],
   wallserve: [[0, 4], [0.14, 5], [0.32, 0], [0.50, 2.4], [0.74, 5], [1, 4.2]],
   serve:     [[0, 4], [0.13, 5], [0.33, 1.4], [0.50, 2.2], [0.72, 5], [1, 4.2]],
@@ -384,7 +384,7 @@ const ARCS = {
   chopserve: [[0, 4], [0.14, 5], [0.30, 2.6], [0.50, 2.6], [0.70, 5], [1, 4.2]],      // chopped serve: low flat and fast, just backspin on it
   delay:     [[0, 7.1], [0.20, 4.2], [0.36, 1.4], [0.50, 2.1], [0.72, 5], [1, 4.2]],   // flight after the wait (PRE_MS): quick scoop from below the table, up over the net
   curveserve: [[0, 4], [0.13, 5], [0.32, 1.2], [0.50, 2.2], [0.62, 3.4], [0.74, 5], [1, 4.2]],   // curves in, dips late
-  smash:     [[0, 1], [0.20, 0.7], [0.50, 1.8], [0.64, 5], [1, 4.2]],
+  smash:     [[0, 4.2], [0.08, 2.6], [0.22, 0.9], [0.50, 1.8], [0.64, 5], [1, 4.2]],   // starts where the incoming ball was, whips up to the raised blade (row 1), slams down
   clip:      [[0, 4], [0.30, 1.6], [0.50, 4.0], [0.62, 3.2], [0.74, 5], [1, 4.2]],    // nicks the net top and goes over
   edge:      [[0, 4], [0.35, 1.0], [0.66, 2.4], [0.86, 5], [0.94, 5], [1, 8.5]],      // catches the far table edge and drops
   roll:      [[0, 4], [0.16, 1.2], [0.30, 0], [0.52, 2.4], [0.70, 5], [1, 5]],        // off the wall, lands on the table, rolls to a stop
@@ -394,7 +394,7 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
   if (s.roll) {   // wall contact at p .30, lands far side at .70, rolls to the far white end (p .86), then rolls OFF the table and drops
     const qEnd = (TABLE_R - 8) / 15;
     const q = p < 0.7 ? p : p < 0.86 ? 0.7 + (p - 0.7) * (qEnd - 0.7) / 0.16 : qEnd + (p - 0.86) / 0.14 * (1 - qEnd);
-    const y = p < 0.86 ? spline(ARCS.roll, p) : 5 + (p - 0.86) / 0.14 * 3.5;
+    const y = p < 0.86 ? (p < 0.7 ? spline(ARCS.roll, p) : 5) : 5 + (p - 0.86) / 0.14 * 3.5;
     return [X(q), y];
   }
   // A net miss: the ball loops into the net face/top (meets the net column at row 4) and drops straight down it.
@@ -411,10 +411,10 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
   if (pf) p = (p - pf) / (1 - pf);
   let x = X(p), y = spline(ARCS[s.clip ? "clip" : s.edge ? "edge" : s.move] || ARCS.normal, p);
   if (s.move === "snake" && !s.clip && !s.edge) {
-    y = Math.max(0.7, y + Math.sin((p - 0.18) * 20) * 1.25 * Math.sin(Math.PI * Math.min(1, p / 0.85)));   // the weave, damped to zero at the start/end of the flight
-    if (p > 0.42 && p < 0.58) y = Math.min(y, 3.2);   // keep it clear of the net as it crosses
+    // weave damped to zero at flight start/end; base arc is low enough that the whole weave clears the net
+    y = Math.max(0.7, y + Math.sin((p - 0.18) * 20) * 1.25 * Math.sin(Math.PI * Math.min(1, p / 0.85)));
   }
-  if (!s.made && p > 0.55) { x = X(p) + (fromL ? 1 : -1) * (p - 0.55) * 18; y = 1 + (p - 0.55) * 4; }   // long: flies past the far end
+  if (!s.made && p > 0.55) x = X(p) + (fromL ? 1 : -1) * (p - 0.55) * 18;   // long: carries on past the far end, height follows the arc
   return [x, y];
 }
 function drawTable(m, t) {
@@ -692,6 +692,27 @@ function runTests() {
     ok(`${move} ${by ? "R→L" : "L→R"}: clears the net, stays on the panel`, !badFinite && !badNet && !badRow0 && minY >= 0 && maxY <= 7,
       `rows ${minY}..${maxY}` + (badNet ? ` net-hit:${badNet}` : "") + (badRow0 ? ` wall-row:${badRow0}` : ""));
   }
+  // smoothness: no jumps along any trajectory (made, long miss, net miss) for every move, both directions
+  for (const move of MOVE_TEST) for (const by of [0, 1]) {
+    for (const variant of ["made", "long", "net"]) {
+      if (variant === "net" && move !== "normal") continue;   // net misses share one path, checked below
+      const s = variant === "made" ? { by, move, made: true, miss: null, clip: false, edge: false, roll: false } : { by, move, made: false, miss: variant, clip: false, edge: false, roll: false };
+      let prev = ballAt(s, 0), maxStep = 0, at = 0;
+      for (let i = 1; i <= 400; i++) { const cur = ballAt(s, i / 400), d = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]); if (d > maxStep) { maxStep = d; at = i / 400; } prev = cur; }
+      ok(`smooth ${move} ${by ? "R→L" : "L→R"} (${variant})`, maxStep < 0.25, maxStep > 0.18 ? `max step ${maxStep.toFixed(2)}px at p=${at.toFixed(2)}` : "");
+    }
+  }
+  // consecutive shots in real rallies connect end → start (no teleport between shots)
+  let maxGap = 0, gapAt = "", gapRallies = 0;
+  for (let k = 0; k < 800; k++) {
+    const m = newMatch(k % 6, (k + 2) % 6), r = rally(m, k % 2);
+    for (let i = 1; i < r.shots.length; i++) {
+      const a = ballAt(r.shots[i - 1], 1), b = ballAt(r.shots[i], 0), d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (d > maxGap) { maxGap = d; gapAt = `${r.shots[i - 1].move}→${r.shots[i].move} (${a[0].toFixed(1)},${a[1].toFixed(1)})→(${b[0].toFixed(1)},${b[1].toFixed(1)})`; }
+      if (d > 0.6) gapRallies++;
+    }
+  }
+  ok("every shot in 800 rallies starts where the previous one ended", maxGap <= 0.6, `max gap ${maxGap.toFixed(2)}px ${gapAt}${gapRallies ? " (" + gapRallies + " over)" : ""}`);
   // special outcomes
   const rollEdge = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 0.86));
   const rollEnd = [0, 1].map(by => ballAt({ by, move: "wall", made: true, miss: null, roll: true }, 1));
