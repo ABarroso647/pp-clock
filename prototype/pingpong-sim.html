@@ -156,17 +156,17 @@ function spr(x, y, rows, o = {}) {
 // Alex ~90% vs Max (Max beat him twice), ~98%+ vs everyone else; Max ~70% vs Adam and ~90% vs Allen;
 // Adam ~60% vs Allen; Adrian a bit below Adam/Allen; Cameron last. "form" = per-match swing (Allen: huge).
 const PLAYERS = [
-  { name: "Alex", colour: 0xffffff, grip: "shakehand", cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006, tryhard: { from: 11, amt: 0.008, serve: 0.10 },
-    mv: { normal: .27, chop: .20, curve: .16, snake: .22, wall: .10, smash: .05 },
-    traits: "Trickster: chops, curves and his patented SNAKE shot, and by far the best serve. Turns it up about halfway through a game. Lost to Max twice all term.",
+  { name: "Alex", colour: 0xffffff, grip: "shakehand", cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006, tryhard: { from: 11, amt: 0.008, serve: 0.10 }, delayErr: 0.015,
+    mv: { normal: .22, chop: .18, curve: .14, snake: .20, wall: .08, smash: .04, delay: .14 },
+    traits: "Trickster: chops, curves, his patented SNAKE shot and a killer delayed return (waits for the ball to drop really low, then scoops it back), and by far the best serve. Turns it up about halfway through a game. Lost to Max twice all term.",
     head: ["...hh...", "..hHHh..", ".HHSSHH.", "sSESSESs", ".SSSsSS.", ".SSWWSS.", "..SSSS..", ".TTTTTT."] },  // hair spiked up to a point in the middle, white tee
   { name: "Max", colour: 0xff9040, grip: "shakehand", cons: 0.952, ret: 0.90, comp: 0.45, form: 0.008,
     mv: { normal: .60, chop: .15, curve: .05, wall: .10, smash: .10 },
     traits: "Gets everything back, and his wall serve (fast off the wall) is a real weapon. Number 2 most of the term; owns Allen.",
     head: ["..HHHH..", ".HHHHHH.", "HSSSSSSH", "SSESSESS", "HSSSsSSH", "HSHHHHSH", ".HSmmSH.", ".VHHHHV."] },   // beard, black tee
-  { name: "Adam", colour: 0x5a8cff, grip: "left-handed · backhand only", cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, choke: { lead: 2, from: 8, amt: 0.012 },
-    mv: { normal: .22, chop: .60, curve: .10, wall: .08 },
-    traits: "Left-handed, backhand only, extremely defensive: mostly chops, with a flat backhand and a bit of curve off the backhand; never smashes, no killer shot, so long rallies. Never fast-serves — his fast smash was the chopped serve — plus wall serves. Consistent, but has bottled a lead (even against Alex).",
+  { name: "Adam", colour: 0x5a8cff, grip: "left-handed · backhand only", cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, delayErr: 0.10, choke: { lead: 2, from: 8, amt: 0.012 },
+    mv: { normal: .20, chop: .54, curve: .10, wall: .08, delay: .08 },
+    traits: "Left-handed, backhand only, extremely defensive: mostly chops, with a flat backhand and a bit of curve off the backhand; never smashes, no killer shot, so long rallies. Tries the delayed return now and then — Alex's is way better. Never fast-serves — his fast smash was the chopped serve — plus wall serves. Consistent, but has bottled a lead (even against Alex).",
     headThen: [".hHhHhH.", "HhHHhHhH", "HHSSSSHH", "hSESSESh", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"],   // the curly years
     head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut now, blue hoodie
   { name: "Allen", colour: 0xffd000, grip: "penhold (Chinese grip)", pen: true, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
@@ -182,7 +182,7 @@ const PLAYERS = [
     traits: "Bog standard, all black, flat shots only (no wall), and his fast serve almost never lands. Last on the ladder. Has a puncher's chance.",
     head: [".HHHHh..", "HHHHHHHh", "HSSSSSHH", "SwEwwEwS", ".SSSsSS.", ".SSSmmS.", "..SSSS..", ".VVVVVV."] }, // silver glasses, all black
 ];
-const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: { p: 0, e: 0.10 }, chopserve: { p: 0, e: 0.015 }, curveserve: { p: 0, e: 0.025 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, snake: { p: 0.12, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 } };
+const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: { p: 0, e: 0.10 }, chopserve: { p: 0, e: 0.015 }, curveserve: { p: 0, e: 0.025 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, snake: { p: 0.12, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 }, delay: { p: 0.12, e: 0.04 } };   // delay = the delayed return: waits until the ball is really low, scoops it back
 const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
 // Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
 // Max went to the wall on serve the most, then Alex; Adam chopped his serves a lot; Adrian & Cameron never use the wall.
@@ -235,7 +235,7 @@ function rally(m, server) {
       move = r < w ? "wallserve" : r < f ? "fastserve" : r < c ? "chopserve" : r < cu ? "curveserve" : "serve";
     }
     else move = pickMove(m.practice && PRACTICE_MV[pl.name] || pl.mv);
-    const err = move === "smash" && pl.smashErr != null ? pl.smashErr : move === "fastserve" ? pl.fastErr : MOVES[move].e;
+    const err = move === "smash" && pl.smashErr != null ? pl.smashErr : move === "delay" && pl.delayErr != null ? pl.delayErr : move === "fastserve" ? pl.fastErr : MOVES[move].e;
     // serves almost always go in (fast serves are the gamble); every extra shot adds pressure so rallies stay ping-pong length
     const pMake = n === 0 ? Math.min(0.998, cons[by] + 0.06) - err : cons[by] - err - inP * (1 - pl.ret) - n * RALLY_PRESSURE * (1 - pl.comp);
     let made = Math.random() < pMake, clip = false, miss = null;
@@ -335,6 +335,7 @@ function callout(r) {
   if (last.move === "smash") return last.miss === "net" ? "NETTED" : "OUT!";
   if (prev && prev.move === "smash") return "SMASH!";
   if (prev && prev.move === "snake") return "SNAKE!";
+  if (prev && prev.move === "delay") return "DELAYED!";
   if (prev && prev.move === "wall") return "WALL!";
   if (prev && prev.move === "curve") return "CURVED";
   if (prev && prev.move === "chop") return Math.random() < 0.5 ? "CHOP!" : null;
@@ -353,7 +354,7 @@ function endMatch(m) {
 
 // ── drawing each scene ──
 const TABLE_L = 9, TABLE_R = 22, NET = 15;
-const SHOT_MS = { serve: 800, wallserve: 520, fastserve: 520, chopserve: 760, curveserve: 700, normal: 650, chop: 820, curve: 720, snake: 780, wall: 820, smash: 330 };   // wall serves were fast, like a serve-smash
+const SHOT_MS = { serve: 800, wallserve: 520, fastserve: 520, chopserve: 520, curveserve: 700, normal: 650, chop: 820, curve: 720, snake: 780, wall: 820, smash: 330 };   // wall/fast/chop serves are fast (backspin ≠ slow); wall serves are like a serve-smash
 const shotMs = s => (s.roll ? SHOT_MS.smash : SHOT_MS[s.move]) * (s.made ? 1 : 1.1);   // a roller flies as fast as a smash
 function spline(pts, p) {   // smooth Catmull-Rom through [p, y] keyframes
   const n = pts.length; let i = 0; while (i < n - 2 && p > pts[i + 1][0]) i++;
@@ -373,7 +374,8 @@ const ARCS = {
   wallserve: [[0, 4], [0.14, 5], [0.32, 0], [0.50, 2.4], [0.74, 5], [1, 4.2]],
   serve:     [[0, 4], [0.13, 5], [0.33, 1.4], [0.50, 2.2], [0.72, 5], [1, 4.2]],
   fastserve: [[0, 4], [0.12, 5], [0.30, 1.2], [0.50, 1.9], [0.66, 5], [1, 4.2]],
-  chopserve: [[0, 4], [0.14, 5], [0.30, 2.6], [0.50, 2.6], [0.70, 5], [1, 4.2]],      // heavy chopped serve: low, short
+  chopserve: [[0, 4], [0.14, 5], [0.30, 2.6], [0.50, 2.6], [0.70, 5], [1, 4.2]],      // chopped serve: low flat and fast, just backspin on it
+  delay:     [[0, 5], [0.16, 2.6], [0.34, 1.0], [0.50, 2.0], [0.72, 5], [1, 4.2]],      // scooped up off the floor (row 5), looped over the net
   curveserve: [[0, 4], [0.13, 5], [0.32, 1.2], [0.50, 2.2], [0.62, 3.4], [0.74, 5], [1, 4.2]],   // curves in, dips late
   smash:     [[0, 1], [0.20, 0.7], [0.50, 1.8], [0.64, 5], [1, 4.2]],
   clip:      [[0, 4], [0.30, 1.6], [0.50, 4.0], [0.62, 3.2], [0.74, 5], [1, 4.2]],    // nicks the net top and goes over
@@ -446,7 +448,7 @@ function drawRally(sc, k, t) {
   }
   if (cur.edge && p > 0.84 && p < 0.95) { const ex = cur.by === 0 ? TABLE_R : TABLE_L; pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff); }   // clips the far table edge
   // ball colour says the shot: smash (and the fast roller) red-orange, chop icy blue, curve violet, snake green, fast serve yellow
-  pixel(x, y, cur.roll ? 0xff5020 : { smash: 0xff5020, chop: 0x80d0ff, chopserve: 0x80d0ff, curve: 0xc080ff, curveserve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050 }[cur.move] ?? 0xffa040);
+  pixel(x, y, cur.roll ? 0xff5020 : { smash: 0xff5020, chop: 0x80d0ff, chopserve: 0x80d0ff, curve: 0xc080ff, curveserve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050, delay: 0x60ffe0 }[cur.move] ?? 0xffa040);
 }
 function drawScore(m, t) {
   drawTable(m, t);
@@ -569,6 +571,7 @@ const DEMOS = [
   ["Chop (backspin, Alex)", "chop", { m: [0, 3], by: 0 }],
   ["Curve / spin (Alex)", "curve", { m: [0, 3], by: 0 }],
   ["Alex's patented snake", "snake", { m: [0, 3], by: 0 }],
+  ["Delayed return (waits low, scoops) — Alex", "delay", { m: [0, 3], by: 0 }],
   ["Flat return off the wall", "wall", { m: [0, 3], by: 1 }],
   ["Off the wall, rolls dead: “roller!”", "wall", { m: [0, 3], by: 1, roll: true }],
   ["Serve", "serve", { m: [0, 3], by: 0 }],
