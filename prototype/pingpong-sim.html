@@ -461,7 +461,7 @@ function big7(s, c) {
 }
 const ICE_LEAD = 3600, ICE_SPLASH = 700, ICE_COLD = 7000, ICE_BEAT = 600;
 let iceLoser = "";
-const iceLinePieces = () => [["ALEX LOST TO " + (iceLoser || "SOMEONE") + " · ICE BATH · ", 0x9ad0ff], ["BRRR", 0xffffff]];
+const iceLinePieces = () => [["ALEX LOST TO " + (iceLoser || "SOMEONE") + " · ICE BATH · ", 0x9ad0ff], ["BRRR", 0xffffff], [" · L + RATIO LOSER", 0xffd000]];
 const iceBathLen = () => ICE_LEAD + ICE_SPLASH + ICE_COLD + marqueePiecesMs(iceLinePieces());
 // The big moment when Alex loses, in four beats: ICE / BATH! full height → a splash → Alex sinks in, shivers and
 // turns blue while ice and cold air drift past → ALEX LOST TO <winner> · ICE BATH · BRRR (scrolled all the way).
