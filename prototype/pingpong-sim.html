@@ -298,7 +298,7 @@ function endMatch(m) {
   const after = () => { const lp = ladderPieces(); scene = { kind: "banner", pieces: lp, dur: marqueePiecesMs(lp), next: startMatch }; };
   const alexLost = PLAYERS[res.lose].name === "Alex";
   if (alexLost) { log("ALEX LOST. Ice bath."); iceLoser = NAME(res.win); }
-  scene = { kind: "result", m, pieces, dur: 1200 + marqueePiecesMs(pieces), next: alexLost ? () => { scene = { kind: "icebath", dur: 15000, next: after }; } : after };
+  scene = { kind: "result", m, pieces, dur: 1200 + marqueePiecesMs(pieces), next: alexLost ? () => { scene = { kind: "icebath", dur: iceBathLen(), next: after }; } : after };
   renderTables();
 }
 
@@ -343,7 +343,8 @@ function drawRally(sc, k, t) {
   const hitP = side => cur && cur.by === side && p < 0.2 ? p / 0.2 : -1;
   const paddle = side => {
     const mir = x => side === 0 ? x : 31 - x, q = hitP(side), back = PLAYERS[m.p[side]].lefty;
-    const path = back ? [[7, 5], [8, 4], [9, 3]] : [[8, 5], [8, 4], [8, 3]];
+    const sm = cur && cur.by === side && cur.move === "smash";   // smash: the paddle swings up over their head
+    const path = sm ? [[8, 1], [8, 0], [8, 0]] : back ? [[7, 5], [8, 4], [9, 3]] : [[8, 5], [8, 4], [8, 3]];
     if (q < 0) return pixel(mir(path[0][0]), path[0][1], PAL.R);
     const f = Math.min(2, Math.floor(q * 3)), [x, y] = path[f];
     if (f > 0) pixel(mir(path[f - 1][0]), path[f - 1][1], 0x601010);
@@ -370,30 +371,38 @@ function drawScore(m, t) {
     text(centre(s), 6, s, lead < 0 ? 0xffffff : COL(m.p[lead]));
   }
 }
-const BIG = {   // 3x7 block digits for the big moments
-  A: ["###", "#.#", "#.#", "###", "#.#", "#.#", "#.#"], B: ["##.", "#.#", "#.#", "##.", "#.#", "#.#", "##."], C: [".##", "#..", "#..", "#..", "#..", "#..", ".##"],
-  E: ["###", "#..", "#..", "##.", "#..", "#..", "###"], H: ["#.#", "#.#", "#.#", "###", "#.#", "#.#", "#.#"], I: ["###", ".#.", ".#.", ".#.", ".#.", ".#.", "###"],
-  L: ["#..", "#..", "#..", "#..", "#..", "#..", "###"], M: ["#.#", "###", "###", "#.#", "#.#", "#.#", "#.#"], O: ["###", "#.#", "#.#", "#.#", "#.#", "#.#", "###"],
-  S: ["###", "#..", "#..", "###", "..#", "..#", "###"], T: ["###", ".#.", ".#.", ".#.", ".#.", ".#.", ".#."], U: ["#.#", "#.#", "#.#", "#.#", "#.#", "#.#", "###"],
-  D: ["##.", "#.#", "#.#", "#.#", "#.#", "#.#", "##."], "!": ["#.#", "#.#", "#.#", ".#.", ".#.", "...", ".#."], " ": ["...", "...", "...", "...", "...", "...", "..."],
+// 5x7 block letters for the big moments: 7 rows tall (fills the panel's height) and bold enough to read.
+// "ICE BATH!" at this size is 39 px wide, too wide for 32, so it flashes as two pages: ICE → BATH! → ICE → BATH! …
+const BIG7 = {
+  I: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
+  C: [".####", "#....", "#....", "#....", "#....", "#....", ".####"],
+  E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+  B: ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+  A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  H: ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+  "!": ["###", ".#.", ".#.", ".#.", ".#.", "...", ".#."],
 };
-const big = (s, c) => { let x = (32 - (s.length * 4 - 1)) >> 1; for (const ch of s) { BIG[ch].forEach((r, j) => [...r].forEach((v, i) => v === "#" && pixel(x + i, j, c))); x += 4; } };
-const bigFits = s => s.length * 4 - 1 <= 32;
-// narrower cut: drop the middle column of every 3-wide letter, so "ICE BATH!" is 23 px instead of 35 and fits the panel
-const SMALL2 = Object.fromEntries(Object.entries(BIG).map(([ch, rows]) => [ch, rows.map(r => r.length === 3 ? r[0] + r[2] : r)]));
-const big2 = (s, c) => { const w = s.length * 3 - 1; let x = (32 - w) >> 1; for (const ch of s) { SMALL2[ch].forEach((r, j) => [...r].forEach((v, i) => v === "#" && pixel(x + i, j, c))); x += 3; } };
-// The big moment when Alex loses, in four beats: ICE BATH! (full height) → a splash → Alex sinks in, shivers and
-// turns blue while ice and cold air drift past → LOST TO <name>. About 15 s on the clock.
+function big7(s, c) {
+  const w = [...s].reduce((a, ch) => a + BIG7[ch][0].length + 1, -1); let x = (32 - w) >> 1;
+  for (const ch of s) { BIG7[ch].forEach((r, j) => [...r].forEach((v, i) => v === "#" && pixel(x + i, j, c))); x += BIG7[ch][0].length + 1; }
+}
+const ICE_LEAD = 3600, ICE_SPLASH = 700, ICE_COLD = 7000, ICE_BEAT = 600;
+let iceLoser = "";
+const iceLinePieces = () => [["ALEX LOST TO " + (iceLoser || "SOMEONE") + " · ICE BATH · ", 0x9ad0ff], ["BRRR", 0xffffff]];
+const iceBathLen = () => ICE_LEAD + ICE_SPLASH + ICE_COLD + marqueePiecesMs(iceLinePieces());
+// The big moment when Alex loses, in four beats: ICE / BATH! full height → a splash → Alex sinks in, shivers and
+// turns blue while ice and cold air drift past → ALEX LOST TO <winner> · ICE BATH · BRRR (scrolled all the way).
 function drawIceBath(k, t) {
   const alex = PLAYERS.findIndex(p => p.name === "Alex");
-  if (k < 2600) { if (Math.floor(k / 260) % 2 === 0) big2("ICE BATH!", 0x9ad0ff); return; }   // 5 flashes, 260 ms each, starting lit
-  const k2 = k - 2600;
-  if (k2 < 700) {                                    // he drops in: splash
+  if (k < ICE_LEAD) { big7(Math.floor(k / ICE_BEAT) % 2 === 0 ? "ICE" : "BATH!", 0x9ad0ff); return; }
+  const k2 = k - ICE_LEAD;
+  if (k2 < ICE_SPLASH) {                             // he drops in: splash
     head(alex, 12, -4 + Math.round(k2 / 700 * 3), t, { map: { m: "W" } });
     for (let i = 0; i < 10; i++) { const q = (k2 / 700) * 1.2 - i * 0.07; if (q > 0 && q < 1) pixel(8 + i * 1.8 + (i % 2 ? 1 : -1) * q * 3, 6 - Math.sin(q * Math.PI) * (3 + i % 3), 0x9ad0ff); }
     rect_fill(5, 7, 22, 1, 0x1060c0); return;
   }
-  const cold = clamp((k2 - 700) / 7000, 0, 1);       // the longer he sits, the colder
+  const cold = clamp((k2 - ICE_SPLASH) / ICE_COLD, 0, 1);   // the longer he sits, the colder
   const shiver = Math.floor(t / 55) % 2;
   head(alex, 12 + shiver, cold > 0.6 ? 1 : 0, t, { cold, map: { m: Math.floor(t / 90) % 2 ? "W" : "m" } });   // shivering, teeth chattering, going blue
   for (let x = 6; x <= 25; x++) pixel(x, 5, PAL.K);
@@ -401,9 +410,9 @@ function drawIceBath(k, t) {
   for (let i = 0; i < 6; i++) { const q = ((t / 1400) + i * 0.37) % 1; pixel(8 + (i * 7) % 16 + Math.round(q * 2), 6 + (i % 2), 0xe0f4ff); }   // ice cubes bobbing
   for (let i = 0; i < 7; i++) { const q = ((t / 800) + i * 0.61) % 1, x = 2 + (i * 11) % 29; if (x < 11 || x > 20) pixel(x, 4 - q * 5, scale(PAL.Z, 1 - q)); }   // cold air
   if (cold > 0.7) for (let i = 0; i < 4; i++) if (tick(t + i * 150, 300)) { const x = 5 + i * 7; pixel(x, 1, 0xe0f4ff); pixel(x + 1, 1, 0xe0f4ff); pixel(x, 2, 0xe0f4ff); pixel(x + 1, 2, 0xe0f4ff); }   // frost creeping in
-  if (k > 11200) { rect_fill(0, 0, 32, 8, 0); marquee([["ALEX LOST TO " + iceLoser + " · ICE BATH · ", 0x9ad0ff], ["BRRR", 0xffffff]], k - 11200); }
+  const lineAt = ICE_LEAD + ICE_SPLASH + ICE_COLD;
+  if (k > lineAt) { rect_fill(0, 0, 32, 8, 0); marquee(iceLinePieces(), k - lineAt); }
 }
-let iceLoser = "";
 const mixc = (a, b, k) => rgb(Math.round(((a >> 16) & 255) * (1 - k) + ((b >> 16) & 255) * k), Math.round(((a >> 8) & 255) * (1 - k) + ((b >> 8) & 255) * k), Math.round((a & 255) * (1 - k) + (b & 255) * k));
 const tick = (t, ms) => Math.floor(t / ms) % 2 === 1;
 function drawLineup(t) {   // everyone side by side, panning when they don't fit
