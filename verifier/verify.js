@@ -114,7 +114,7 @@ vm.runInContext(`
     const lad = L.ladder.join("");
     const last = L.last ? L.last.winner + "/" + L.last.loser + "/" + String(L.last.climbed) : "-";
     const block = L.block ? L.block.a + "/" + L.block.b : "-";
-    return lad + "|" + last + "|" + block + "|" + iceLoser;
+    return lad + "|" + last + "|" + block + "|" + iceLoser + "|" + L.rec.map(r => r.w + ":" + r.l).join(",");
   };
   globalThis.__protoInfo = function () {
     return JSON.stringify({ shot: SHOT_MS, pre: PRE_MS, callouts: CALLOUTS });
@@ -153,7 +153,7 @@ vm.runInContext(`
       const h = __hashPair();
       frames.push([i, h[0], h[1], scene ? scene.kind : "-", __fbHex()]);
     }
-    return { frames, state: __stateStr() };
+    return { frames, state: __stateStr(), rec: L.rec.map(r => r.w + ":" + r.l).join(",") };
   };
   globalThis.__runIce = function (cfg) {
     __setSeed(cfg.seed);
@@ -324,6 +324,11 @@ for (const byFirst of [0, 1]) {
   for (const t of [0, 400, 800, 1200, 1600, 2400, 3200, 5000, 10000]) {
     addScene(`lineup_${t}`, "lineup", {}, 0, t);
   }
+  const pbase = {
+    lad: [0, 1, 2, 3, 4, 5], wins: [62, 45, 10, 30, 5, 1], loss: [18, 20, 4, 22, 8, 25],
+    wps: ["77%", "69%", "71%", "57%", "38%", "3%"],
+    wss: ["62W", "45W", "10W", "30W", "5W", "1W"], lss: ["18L", "20L", "4L", "22L", "8L", "25L"],
+  };
   const peopleVals = [
     { b: 0, bs: "0%", t: "--" },
     { b: 15, bs: "15%", t: "-1.0^C" },
@@ -336,7 +341,29 @@ for (const byFirst of [0, 1]) {
     for (let ki = 0; ki < peopleKs.length; ki++) {
       const v = peopleVals[pi], k = peopleKs[ki];
       addScene(`people_${pi}_${ki}`, "people", { b: v.b, bs: v.bs, t: v.t }, k, 1000 + ki * 733);
+      addScene(`people_${pi}_${ki}`, "people", Object.assign({ b: v.b, bs: v.bs, t: v.t }, pbase), k, 1000 + ki * 733);
     }
+  }
+  // stats carousel: rank order, win% + bar, record, 10k scrolling, zero-game fallback, cycle wrap
+  const statsKs = [7000, 7600, 8499, 8500, 9200, 9999, 10000, 11000, 11500, 12345, 13000, 14500, 16000, 17500, 19000, 20500, 22000, 23500, 24999, 25000, 25700, 26500, 26999];
+  for (let i = 0; i < statsKs.length; i++) {
+    addScene(`people_stats_${i}`, "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pbase), statsKs[i], 1000 + i * 37);
+  }
+  const pwide = {
+    lad: [5, 0, 1, 2, 3, 4], wins: [10000, 62, 45, 10, 30, 5], loss: [9999, 18, 20, 4, 22, 8],
+    wps: ["99%", "77%", "69%", "71%", "57%", "38%"],
+    wss: ["10000W", "62W", "45W", "10W", "30W", "5W"], lss: ["9999L", "18L", "20L", "4L", "22L", "8L"],
+  };
+  for (const k of [7000, 7168, 7400, 8200, 8499, 8500, 8600, 9000, 9500, 9999]) {
+    addScene(`people_wide_${k}`, "people", Object.assign({ b: 71, bs: "71%", t: "27.8^C" }, pwide), k, 1000 + k);
+  }
+  const pzero = {
+    lad: [0, 1, 2, 3, 4, 5], wins: [0, 0, 0, 0, 0, 0], loss: [0, 0, 0, 0, 0, 0],
+    wps: ["--", "--", "--", "--", "--", "--"],
+    wss: ["0W", "0W", "0W", "0W", "0W", "0W"], lss: ["0L", "0L", "0L", "0L", "0L", "0L"],
+  };
+  for (const k of [7000, 7200, 8500, 9200]) {
+    addScene(`people_zero_${k}`, "people", Object.assign({ b: 0, bs: "0%", t: "--" }, pzero), k, 1000 + k);
   }
 }
 
@@ -363,6 +390,7 @@ if (berryRun.status !== 0) {
 const berryRender = new Map();
 const berryFrames = new Map();
 const berryState = new Map();
+const berryPersist = new Map();
 let berryButtons = "";
 for (const line of berryRun.stdout.split("\n")) {
   const p = line.trim().split(/\s+/);
@@ -374,6 +402,8 @@ for (const line of berryRun.stdout.split("\n")) {
     berryFrames.get(tag).push({ idx: +p[2], h1: +p[3], h2: +p[4], kind: p[5], hex: p[6] });
   } else if (p[0] === "L") {
     berryState.set(p[1], p[2]);
+  } else if (p[0] === "P") {
+    berryPersist.set(p[1], p[2]);
   } else if (p[0] === "B") {
     berryButtons = line.trim();
   }
@@ -447,6 +477,12 @@ for (const cfg of engineCfg) {
   ctx.__cfg = cfg;
   const jsRes = vm.runInContext("__runEngine(__cfg)", ctx);
   compareFrames(String(cfg.seed), cfg, jsRes);
+  if (berryPersist.get(String(cfg.seed)) !== jsRes.rec) {
+    failures++;
+    console.error(`MISMATCH reloaded stats ${cfg.seed}: berry=${berryPersist.get(String(cfg.seed))} js=${jsRes.rec}`);
+  } else {
+    console.log(`ok  persistent store reload ${cfg.seed}: wins/losses match`);
+  }
 }
 {
   ctx.__cfg = iceCfg;
