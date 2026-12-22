@@ -47,47 +47,97 @@ cable, no flashing and no install step.
   short press.
 - Between matches the clock goes straight into the next match banner; the ladder/breakdown
   aren't shown automatically — press **Left** whenever you want them.
-- Settings: web UI → **Apps** → gear on `pingpong` → `speed` (0.5–4, default 1), `curly`
+- Settings: web UI → **Apps** → gear (**⚙**) on `pingpong` → `speed` (0.5–4, default 1), `curly`
   (Adam's curly hair, default on) and the **Screen schedule** group (below).
 
-**Screen schedule (off at night):** web UI → **Apps** → gear on `pingpong` → switch on **Turn the
-screen off at night** and set the off/on hour and minute (default off 23:00, on 08:00; times may
-cross midnight; equal times = never off). The screen goes dark at the off time and lights up at
-the on time; the match pauses while it's dark. Pressing any button (or the **Power** switch on
-the web UI Dashboard) wakes it early, and it stays on until the next off time.
-Uses the clock's own time: check **Settings → Time zone** in the web UI if it switches an hour off.
-Only runs while the `pingpong` app is enabled.
+### Turn the screen off at night
+
+1. Open `http://pp-clock.local` → **Apps** tab → tap the **⚙** on the `pingpong` row.
+2. Open **Screen schedule** and switch on **Turn the screen off at night**.
+3. Enter the times on the **24-hour clock**, then **Save**:
+
+| You want | Off hour : minute | On hour : minute |
+|---|---|---|
+| Dark 11 pm → 8 am (default) | `23` : `0` | `8` : `0` |
+| Dark 12:30 am → 7 am | `0` : `30` | `7` : `0` |
+| Dark 9 am → 5 pm | `9` : `0` | `17` : `0` |
+
+- The screen goes dark at the off time and comes back at the on time. The match pauses while
+  it's dark and carries on where it was.
+- **Wake it early:** press any button. It stays on until the next off time. (That press only
+  wakes it; it doesn't open the ladder or people view.) The **Power** switch on the web UI
+  Dashboard also works, both ways.
+- **Stop using it:** switch **Turn the screen off at night** off and **Save**; the screen comes on.
+- Same off and on time = never dark. Only the LEDs go off: Wi-Fi and `pp-clock.local` keep working.
+- If it switches an hour early or late, fix the clock's **time zone** in the web UI settings.
+  It needs the clock to know the time (from the internet), and the `pingpong` app switched on.
 
 The clock already has its setup done. If a "Fresh install"/flash were run on it, that replaces
 its Wi-Fi settings, settings and all scripts (including `pingpong`) with a clean system —
 it isn't part of using or updating the app.
 
-## Wi-Fi guide
+## Updating the app (from a phone)
 
-The app works on the clock with no Wi-Fi/internet; Wi-Fi is only for the AWTRIX NG web UI
-(`http://pp-clock.local`) and installing/updating scripts.
+Do this on a phone or laptop on the **same Wi-Fi as the clock**.
 
-**Home Wi-Fi already saved:**
-- Join your usual home Wi-Fi, then open `http://pp-clock.local` or the clock's current IP.
-- If the IP stopped working: DHCP gave the clock a new address. Find hostname `Pp-clock` in
-  your router's device list, try `http://pp-clock.local`, or power-cycle the clock and note
-  the IP it shows briefly on the display. Optionally reserve that IP in your router.
+1. **Get the new code.** Adam sends it to you, or (with repo access) open
+   [`apps/pingpong.ax`](apps/pingpong.ax) on GitHub → **Raw** → **Select all** → **Copy**.
+2. **Unplug the clock for 5 seconds and plug it back in.** Wait until the game is showing.
+   This frees up memory; skipping it is what causes "not enough memory".
+3. Open `http://pp-clock.local` → **Scripts** tab → tap `pingpong`.
+4. Tap in the code box → **Select all** → delete until the box is **empty**.
+5. Paste **once**. Check:
+   - first line is `# @name    Ping Pong Ladder`
+   - last line is `return PingPong()`, and it's there only once
+   - the size bar under the box shows about **28 KB** (about 57 KB = pasted twice: go back to step 4)
+6. Tap **Save** straight away, before doing anything else in the web page.
 
-**Clock shows `AP MODE` (new Wi-Fi/network, router reset, or wrong password):**
-1. On a phone/laptop, join the clock's open hotspot: `awtrixng-xxxxxx`, or the name you gave
-   it (`pp-clock`). It has no password.
-2. Open **`http://192.168.4.1`** — that is the clock's temporary setup address, not its usual IP.
-3. In the AWTRIX NG setup page choose your **2.4 GHz** Wi-Fi (press **Scan**), enter the
-   password, hostname `pp-clock`, **Save**, then **Reboot now**.
-4. Rejoin your home Wi-Fi. The clock connects and shows its real IP (like `192.168.X.XX`) on
-   the display for a few seconds. Open `http://pp-clock.local` or that IP.
-   - Still `AP MODE` = wrong password, 5 GHz-only network, or router off. Rejoin the hotspot
-     and correct the Wi-Fi entry (AWTRIX retries every 30 s while nobody is on the hotspot).
-   - A new router/network is fine: the app needs no internet; only this setup needs the new
-     2.4 GHz network.
+The game restarts with the new code within a second or two. The win/loss totals and settings stay;
+the ladder order goes back to its starting order (it always does on a restart).
 
-**If the display scrolls `WiFi` then `192.168.4.1`:** that's the Ulanzi *factory* firmware setup
-screen, not AWTRIX NG. Stop there and ask Adam — don't enter Wi-Fi details into it.
+**Do not delete the script to update it.** Deleting `pingpong` also erases the win/loss totals and
+settings. If **Save** says *not enough memory*: unplug/replug once more and Save right after it
+starts. Only if that keeps failing, delete `pingpong`, make a new script named exactly `pingpong`,
+paste, Save, and switch it on in the **Apps** tab; the totals start again from zero.
+
+If the screen shows red `ERR:pingpong`, the error message is next to `pingpong` in the
+**Scripts** tab: send it to Adam.
+
+## Putting the clock on a Wi-Fi (new house, new router, new password)
+
+The clock remembers **one** Wi-Fi at a time. The game itself needs no internet; Wi-Fi is for
+opening `http://pp-clock.local`, updating the app, and getting the time for the screen schedule.
+
+**Already on the right Wi-Fi?** Nothing to do: join that Wi-Fi on your phone and open
+`http://pp-clock.local`.
+
+**You need:** the Wi-Fi name and password. It must be a **2.4 GHz** network (most routers have
+one; a 5 GHz-only network won't work).
+
+1. **Turn the clock on at the new place.** After about 15 seconds it notices it can't reach its
+   old Wi-Fi and shows **`AP MODE`**.
+2. **On your phone, go to Wi-Fi settings and join `pp-clock`** (no password; it may be called
+   `awtrixng-` plus 6 letters/numbers instead). If the phone says "no internet", stay connected.
+3. **A setup page may pop up by itself. If not, open a browser and go to `http://192.168.4.1`**
+   (type the `http://`). This address only exists while you're on the clock's own `pp-clock`
+   network.
+4. **Tap Scan, pick the house Wi-Fi, type its password.** Leave the hostname as `pp-clock`.
+   Tap **Save**, then **Reboot now**.
+5. **Switch your phone back to the house Wi-Fi.**
+6. **Watch the clock:** as it starts it shows its address for a few seconds (like
+   `192.168.X.XX`), then the game. Open **`http://pp-clock.local`**; if that doesn't load, type
+   the address it showed (`http://192.168.X.XX`).
+
+Nothing in the repo or 1Password needs changing: the name stays `pp-clock` on any Wi-Fi.
+Moving it back later is the same steps for the other network.
+
+| If you see | Do this |
+|---|---|
+| `AP MODE` again after **Reboot now** | Wrong password or a 5 GHz-only network. Join `pp-clock` again and redo step 4 |
+| No `pp-clock` network on the phone | Wait a minute and refresh the Wi-Fi list. If the clock shows the game and an address instead, it already found a saved Wi-Fi |
+| `pp-clock.local` won't open | Some Android phones and guest networks don't support `.local` names. Use the address the clock shows when it starts (unplug and replug it to see it again), or find `Pp-clock` in the router's device list |
+| The display scrolls `WiFi` then `192.168.4.1` | That's the original Ulanzi firmware, not this clock's setup. Stop and ask Adam; don't enter Wi-Fi details into it |
+| The screen schedule is an hour off | Fix the time zone in the web UI settings |
 
 ## Sharing with Alex (1Password)
 
@@ -103,23 +153,8 @@ A 1Password item shared with Alex needs only:
 - **AWTRIX login:** only if you enable authentication in AWTRIX Settings. It is off right now,
   so anyone connected to the same LAN as the clock can open its web UI.
 
-### Connecting the clock to a new Wi-Fi network (e.g. Alex's place)
-
-The app itself needs no internet; Wi-Fi is only for the web UI. The clock stores one Wi-Fi
-network at a time, so moving it to another house means entering that house's network once:
-
-1. Power the clock on. If it can't reach the saved Wi-Fi it shows `AP MODE` after ~15 s and opens
-   its setup hotspot: **`pp-clock`** (or `awtrixng-xxxxxx` if the name was never set), no password.
-2. Join that hotspot and open **`http://192.168.4.1`**.
-3. Choose/enter that house's **2.4 GHz** Wi-Fi and password, keep hostname `pp-clock`,
-   **Save** → **Reboot now**.
-4. Rejoin the house Wi-Fi. The clock shows its new IP briefly on the display; open
-   `http://pp-clock.local` (or that IP) to reach its web UI. No repo/IP update is needed — the
-   name stays `pp-clock` on whatever Wi-Fi it joins.
-5. Moving it back later is the same steps for the other network.
-
-If `.local` doesn't resolve on a particular network, check the router's device list for
-`Pp-clock` or power-cycle the clock to read the IP it flashes at boot.
+To move the clock to another house, see
+[Putting the clock on a Wi-Fi](#putting-the-clock-on-a-wi-fi-new-house-new-router-new-password).
 
 ## How it plays
 
@@ -161,11 +196,17 @@ Needs `curl` and `jq`, plus `.env` with `AWTRIX_HOST=` (and `AWTRIX_AUTH=user:pa
 
 The web UI **Apps** tab does the same toggles visually (switch apps on/off, drag order).
 
-**Updating `pingpong`:** replacing the script in place can return **HTTP 507 not enough
-memory** because the old compiled copy is still loaded. Delete the old script first
-(`curl -X DELETE http://$AWTRIX_HOST/api/v1/apps/pingpong`), reboot the clock to defragment
-(`POST /api/v1/device/reboot`), upload the new file, then run `scripts/apps.sh only-pingpong`.
-Reinstalling resets the in-memory ladder and the `speed`/`curly` settings to defaults.
+**Updating `pingpong` from the repo:** reboot first so the memory is in one piece, then replace
+in place (same as the phone steps above; replacing keeps the saved totals and settings):
+
+```sh
+curl -X POST "http://$AWTRIX_HOST/api/v1/device/reboot"   # wait ~20 s for the game to show
+scripts/deploy.sh apps/pingpong.ax
+```
+
+A `507 not enough memory` right after a reboot means it really doesn't fit. Only then
+`curl -X DELETE http://$AWTRIX_HOST/api/v1/apps/pingpong` (erases totals and settings), reboot,
+deploy and `scripts/apps.sh only-pingpong`.
 
 ## Verifier — `node verifier/verify.js`
 

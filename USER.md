@@ -158,18 +158,20 @@ Dashboard **Power** switch) to wake it early; it stays on until the next off tim
 
 ### Updating the app
 
-AWTRIX NG keeps the old compiled script while uploading a replacement; for this ~25 KB
-script an in-place replace can return **HTTP 507 `not enough memory`**. To update:
+Replace the script in place; **don't delete it**. Deleting `pingpong` erases its saved win/loss
+totals and settings, while replacing it keeps them. Saving needs free memory in one piece
+(about 4 KB plus the ~28 KB script), which a clock that has run for a while may not have, so
+**reboot first**:
 
-1. Delete the old script first: web UI **Scripts** → `pingpong` → delete, or
-   `curl -X DELETE http://<clock-ip>/api/v1/apps/pingpong`.
-2. Install the new `apps/pingpong.ax` (paste/Save or `deploy.sh`).
-3. Re-apply the rotation if needed (the "only display" call above; otherwise enable it in
-   **Apps**).
+1. Unplug the clock for 5 seconds and plug it back in (or
+   `curl -X POST http://<clock-ip>/api/v1/device/reboot`). Wait until the game shows.
+2. Web UI **Scripts** → `pingpong` → select all, delete until the box is empty, paste the new
+   [`apps/pingpong.ax`](apps/pingpong.ax) **once** (size bar about 28 KB, ends with a single
+   `return PingPong()`) → **Save** straight away. Or from the repo: `scripts/deploy.sh apps/pingpong.ax`.
 
-A reboot (unplug/replug or `POST /api/v1/device/reboot`) frees heap if an upload still
-reports 507. Settings (`speed`/`curly`) are stored in the app's store; deleting the script
-resets them to defaults.
+Still `507 not enough memory` right after a reboot: reboot once more and save. Last resort only:
+delete `pingpong`, reboot, install it as a new script and switch it on in **Apps** (totals and
+settings start over). "Source over 54,328 bytes" means the code was pasted twice.
 
 ---
 
@@ -240,6 +242,6 @@ or shows the first differing pixel/frame.
 | Flasher can't find port | Use a USB **data** cable; install CH340 driver; check Device Manager → Ports. |
 | `AP MODE` after Wi-Fi save | Wrong password or 5 GHz-only network; use a 2.4 GHz SSID and rejoin `awtrixng-xxxxxx`. |
 | Red `ERR:` frame | Read the message next to the script in **Scripts** tab and send it back. |
-| HTTP 507 on script upload | Delete the old script, reinstall, or reboot the clock to free heap (section 3 "Updating"). |
+| HTTP 507 / "not enough memory" on script save | Reboot the clock, then save over the existing script right away; don't delete it (that erases the totals). See section 3 "Updating the app". |
 | Web UI unreachable at IP | DHCP changed it: check router list, use `http://pp-clock.local`, or power-cycle the clock to see the IP on the display. |
 | Only want ping pong | Apps tab → switch off the built-ins (or use the API call in section 3). |
