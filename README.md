@@ -47,8 +47,16 @@ cable, no flashing and no install step.
   short press.
 - Between matches the clock goes straight into the next match banner; the ladder/breakdown
   aren't shown automatically — press **Left** whenever you want them.
-- Settings: web UI → **Apps** → gear on `pingpong` → `speed` (0.5–4, default 1) and `curly`
-  (Adam's curly hair, default on).
+- Settings: web UI → **Apps** → gear on `pingpong` → `speed` (0.5–4, default 1), `curly`
+  (Adam's curly hair, default on) and the **Screen schedule** group (below).
+
+**Screen schedule (off at night):** web UI → **Apps** → gear on `pingpong` → switch on **Turn the
+screen off at night** and set the off/on hour and minute (default off 23:00, on 08:00; times may
+cross midnight; equal times = never off). The screen goes dark at the off time and lights up at
+the on time; the match pauses while it's dark. Pressing any button (or the **Power** switch on
+the web UI Dashboard) wakes it early, and it stays on until the next off time.
+Uses the clock's own time: check **Settings → Time zone** in the web UI if it switches an hour off.
+Only runs while the `pingpong` app is enabled.
 
 The clock already has its setup done. If a "Fresh install"/flash were run on it, that replaces
 its Wi-Fi settings, settings and all scripts (including `pingpong`) with a clean system —
@@ -179,6 +187,9 @@ Compares `apps/pingpong.ax` against [`prototype/pingpong-sim.html`](prototype/pi
 - checks clock buttons (left loops ladder → breakdown, right loops people faces in ladder
   order, middle press opens battery/temperature sensors or closes the overlay, all cycle
   wraps, match paused);
+- checks the screen schedule (off/on across midnight and within a day, manual wake sticks until
+  the next switch time, no change before the clock knows the time, match clock paused while dark,
+  any button wakes a dark screen without opening an overlay);
 - checks the prototype's **112/112** self-tests (including random sides, challenger-first-serve,
   and stats formatting/fit invariants).
 

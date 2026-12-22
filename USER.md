@@ -148,6 +148,13 @@ Web UI → **Apps** → gear on the `pingpong` row:
 |---|---|---|
 | `speed` | `1` | Simulation speed, 0.5–4 |
 | `curly` | on | Adam's curly hair ("back then"); off = buzzcut |
+| `sched` | off | **Turn the screen off at night** (group *Screen schedule*) |
+| `off_h` / `off_m` | `23` / `0` | Screen off time (hour 0–23, minute 0–59) |
+| `on_h` / `on_m` | `8` / `0` | Screen on time; may be earlier than the off time (crosses midnight). Same as off = never off |
+
+With the schedule on, the screen darkens at the off time and lights at the on time, using the
+clock's own time and time zone. The match pauses while it's dark. Press any button (or the web UI
+Dashboard **Power** switch) to wake it early; it stays on until the next off time.
 
 ### Updating the app
 

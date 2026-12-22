@@ -418,6 +418,7 @@ const berryPersist = new Map();
 const berryStatfmt = new Map();
 let berrySnum = "";
 let berryButtons = "";
+let berrySched = "";
 for (const line of berryRun.stdout.split("\n")) {
   const p = line.trim().split(/\s+/);
   if (p[0] === "R") {
@@ -436,6 +437,8 @@ for (const line of berryRun.stdout.split("\n")) {
     berrySnum = p[1] || "";
   } else if (p[0] === "B") {
     berryButtons = line.trim();
+  } else if (p[0] === "D") {
+    berrySched = line.trim();
   }
 }
 if (berryRender.size !== render.length) fail(`Berry produced ${berryRender.size} render cases, expected ${render.length}`);
@@ -531,6 +534,14 @@ if (berryButtons === "B banner true ladder true true true true true - true true 
 } else {
   failures++;
   console.error("MISMATCH buttons: " + berryButtons);
+}
+
+// each char is the screen state after loop() at one wall-clock minute (1 = on, 0 = off); see berry_host.be
+if (berrySched === "D 1001101 11 0 1 1001 11 nil true true true") {
+  console.log("ok  screen schedule: off/on across midnight and same-day, manual wake sticks, no time = no change, off pauses the match clock, any button wakes");
+} else {
+  failures++;
+  console.error("MISMATCH screen schedule: " + berrySched);
 }
 
 console.log(`ok  prototype self-tests: ${selfTestSummary}`);

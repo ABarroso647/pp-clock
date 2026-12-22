@@ -4,11 +4,16 @@
 # @version 1.0
 # @config  speed number "Speed" default=1 min=0.5 max=4 step=0.5
 # @config  curly bool "Curly Adam (back then)" default=true
+# @config  sched bool "Turn the screen off at night" default=false group="Screen schedule"
+# @config  off_h number "Screen off at: hour (0-23)" default=23 min=0 max=23 group="Screen schedule"
+# @config  off_m number "Screen off at: minute (0-59)" default=0 min=0 max=59 group="Screen schedule"
+# @config  on_h number "Screen on at: hour (0-23)" default=8 min=0 max=23 group="Screen schedule"
+# @config  on_m number "Screen on at: minute (0-59)" default=0 min=0 max=59 group="Screen schedule"
 import math
 import json
 class PingPong
 var speed,curly,rng,players,moves,shot,pre,arcs,pal,font,big7,callouts,trails,bcols,longarc
-var ladder,last,block,ice_loser,alex_lost,sc,sc_t,last_ms,ov,ov_t,bat,bats,tmp,wins,losses,wps,wss,lss,snames
+var ladder,last,block,ice_loser,alex_lost,sc,sc_t,last_ms,ov,ov_t,bat,bats,tmp,wins,losses,wps,wss,lss,snames,dark
 def init()
 self.speed=store.get("speed")*1.0
 self.curly=store.get("curly")
@@ -588,6 +593,21 @@ end
 end
 end
 def loop()
+var h=hour()
+if h>=0
+var n=false
+if store.get("sched")
+var m=h*60+minute()
+var a=store.get("off_h")*60+store.get("off_m")
+var b=store.get("on_h")*60+store.get("on_m")
+n=a<b?(m>=a&&m<b):(a>b&&(m>=a||m<b))
+end
+if n!=self.dark
+self.dark=n
+display.power(!n)
+end
+end
+if !display.is_on() self.last_ms=nil end
 var bv=sensor.battery()
 if bv==nil
 self.bat=0
@@ -612,6 +632,10 @@ self.ov["t"]=self.tmp
 end
 end
 def on_button(btn)
+if !display.is_on()
+display.power(true)
+return true
+end
 if btn=="left"
 self.loop()
 self.st()

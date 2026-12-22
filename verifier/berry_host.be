@@ -39,15 +39,25 @@ def rect_fill(x, y, w, h, c)
 end
 
 def now_ms() return _now end
+var _hm = [12, 0]
+def hour() return _hm[0] end
+def minute() return _hm[1] end
+class _Display
+  var on
+  def init() self.on = true end
+  def power(v) self.on = v return true end
+  def is_on() return self.on end
+end
+var display = _Display()
 def log(s) end
 
 class _Store
   var vals
   def init()
-    self.vals = {"speed": 1, "curly": true}
+    self.reset()
   end
   def reset()
-    self.vals = {"speed": 1, "curly": true}
+    self.vals = {"speed": 1, "curly": true, "sched": false, "off_h": 23, "off_m": 0, "on_h": 8, "on_m": 0}
   end
   def get(k)
     return self.vals.find(k)
@@ -244,3 +254,36 @@ _now = _now + 100
 bapp.draw()
 var kt7 = bapp.sc_t > 0
 print("B", k0, rL, oL, bdL > 0, kt1 == 0, stillL, wrappedL, rS, oS, kt2 == 0, rR, oR, kt3 == 0, stillR, wrappedP, rS2, oS2, kt4 == 0, rM, oM, bM, tM, kt5 == 0, stillM, wrappedS, rS3, oS3, kt6 == 0, kt7, bapp.sc["kind"])
+
+# screen schedule: each char is the screen state (1 on, 0 off) after loop() at that wall-clock time
+def _at(app, h, m)
+  _hm[0] = h
+  _hm[1] = m
+  app.loop()
+  return display.on ? "1" : "0"
+end
+store.reset()
+store.vals["sched"] = true
+display.on = true
+var sa = factory()
+var g1 = _at(sa, 22, 59) + _at(sa, 23, 0) + _at(sa, 3, 0)
+display.on = true   # manual wake in the night (double-press select) must stick until the next switch time
+g1 += _at(sa, 3, 1) + _at(sa, 8, 0) + _at(sa, 23, 0) + _at(sa, 8, 0)
+var sb = factory()
+var g2 = _at(sb, -1, -1) + _at(sb, 12, 0)   # time not known yet: leave the screen alone
+var g3 = _at(factory(), 2, 0)               # starting up in the night turns it off
+store.vals["sched"] = false
+var g4 = _at(factory(), 2, 0)               # schedule switched off turns it back on
+store.vals["sched"] = true
+store.vals["off_h"] = 1
+store.vals["on_h"] = 7
+var s5 = factory()
+var g5 = _at(s5, 0, 59) + _at(s5, 1, 0) + _at(s5, 6, 59) + _at(s5, 7, 0)
+store.vals["off_h"] = 7
+var s6 = factory()
+var g6 = _at(s6, 7, 0) + _at(s6, 12, 0)    # off time == on time: never off
+display.on = false
+s6.last_ms = 5
+s6.loop()                                   # screen off: the match clock restarts on wake instead of jumping ahead
+var rw = s6.on_button("left")                 # any button on a dark screen only wakes it
+print("D", g1, g2, g3, g4, g5, g6, str(s6.last_ms), rw, display.on, s6.ov == nil)
