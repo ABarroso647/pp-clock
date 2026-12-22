@@ -179,7 +179,7 @@ Compares `apps/pingpong.ax` against [`prototype/pingpong-sim.html`](prototype/pi
 - checks clock buttons (left loops ladder → breakdown, right loops people faces in ladder
   order, middle press opens battery/temperature sensors or closes the overlay, all cycle
   wraps, match paused);
-- checks the prototype's **111/111** self-tests (including random sides, challenger-first-serve,
+- checks the prototype's **112/112** self-tests (including random sides, challenger-first-serve,
   and stats formatting/fit invariants).
 
 Exits `0` with `PASS`, otherwise names the first differing pixel/frame. Berry build cache is

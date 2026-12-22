@@ -495,7 +495,7 @@ var df=s0>s1?s0-s1:s1-s0
 if(s0>=11||s1>=11)&&df>=2
 var ch=m["ch"]
 var de=m["df"]
-var win=s0>s1?ch:de
+var win=m["p"][s0>s1?0:1]
 var lose=win==ch?de:ch
 self.wins[win]+=1
 self.losses[lose]+=1

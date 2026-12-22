@@ -302,7 +302,7 @@ function chooseChallenge() {
   return [pool[0][0], legal(pool[0][0]), false];
 }
 function settle(m) {   // a winning challenger swaps places with the one above; practice changes nothing on the ladder
-  const ch = m.ch, def = m.df, win = m.s[0] > m.s[1] ? ch : def, lose = win === ch ? def : ch;
+  const ch = m.ch, def = m.df, win = m.p[m.s[0] > m.s[1] ? 0 : 1], lose = win === ch ? def : ch;   // m.s is by side, sides are random
   L.rec[win].w++; L.rec[lose].l++; L.h2h[win][lose]++; L.matches++; L.played[win]++; L.played[lose]++;
   if (PLAYERS[lose].name === "Alex") L.alexLosses++;
   if (m.practice) return { win, lose, climbed: false, practice: true };
@@ -868,6 +868,14 @@ function runTests() {
   let sideInv = true;
   for (let k = 0; k < 200; k++) { const a = k % 6, b = (k + 1) % 6, m = newMatch(a, b); if (m.ch !== a || m.df !== b || m.p.slice().sort().join() !== [a, b].sort().join() || m.p[m.first] !== a) { sideInv = false; break; } }
   ok("sides random, challenger serves first (first = challenger's side)", sideInv);
+  // the winner is whoever stands on the side that won, whichever side the challenger drew
+  const L0 = L; newTerm(); let settleOk = true;
+  for (const swp of [false, true]) for (const s of [[11, 5], [5, 11]]) {
+    const m = { p: swp ? [1, 0] : [0, 1], s, ch: 1, df: 0, practice: true }, res = settle(m), side = s[0] > s[1] ? 0 : 1;
+    if (res.win !== m.p[side] || res.lose !== m.p[1 - side]) settleOk = false;
+  }
+  L = L0;
+  ok("winner = player on the winning side, with sides swapped or not", settleOk);
   // stats: exact W/L below 1000, compact K from 1000, every pairing fits 32px with no scrolling
   const fitRec = (w, l) => { const [a, b] = statRecStrs(w, l); return text_ink_width(a) + text_ink_width(b) <= 32; };
   const stOk = statRecStrs(62, 18).join(" ") === "62W 18L" && statRecStrs(999, 999).join(" ") === "999W 999L" && statRecStrs(1000, 0).join(" ") === "1.0K 0" && statRecStrs(123456, 9999).join(" ") === "123K 9.9K" && fitRec(999, 999) && fitRec(1000, 1000) && fitRec(123456, 999999) && fitRec(999999, 999999);
