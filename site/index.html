@@ -17,6 +17,10 @@
   a { color:var(--accent); }
   code { background:var(--panel); padding:0 .3em; border-radius:4px; }
   .box { background:var(--panel); border-radius:12px; padding:.75rem 1rem; margin:1rem 0; }
+  h2 { font-size:1.15rem; margin:2rem 0 .5rem; }
+  .links { list-style:none; padding:0; }
+  .links li { background:var(--panel); border-radius:12px; padding:.75rem 1rem; margin:.6rem 0; }
+  .links img { width:100%; margin-top:.5rem; border-radius:8px; }
   summary { cursor:pointer; color:var(--muted); }
   textarea { width:100%; height:14rem; box-sizing:border-box; margin-top:.5rem; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px; font:12px/1.4 ui-monospace, monospace; }
 </style>
@@ -44,6 +48,16 @@
     <textarea id="code" readonly spellcheck="false">{{CODE}}</textarea>
     <p><a href="pingpong.ax" download>Download pingpong.ax</a></p>
   </details>
+  <h2>Explore</h2>
+  <ul class="links">
+    <li><a href="simulator.html"><b>Watch the ladder</b></a>: the game running in your browser.
+      Live matches with play-by-play, every player's shots, serves and what they're good at, the
+      ladder, win/loss records and head-to-head (saved in your browser). Pick any two players to
+      play next, or sim 20 matches at once.</li>
+    <li><a href="stats-cards.html"><b>Stats cards</b></a>: how each player's win % and win/loss
+      record look on the clock, with samples and edge cases.
+      <img src="stats-mock.svg" alt="Stats card mockup"></li>
+  </ul>
 </main>
 <script>
   const btn = document.getElementById("copy");

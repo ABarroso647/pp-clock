@@ -46,7 +46,7 @@
 <div class="wrap">
   <main>
     <h1>Gamer House ping pong · ladder sim<span class="tag">PROTOTYPE</span></h1>
-    <p class="lead">An engine plays endless challenge-ladder matches between the six of you: games to 11, win by 2, serve switches every 2 points, walls in play. Every shot is rolled from the player's moveset; results drift towards how the term actually went. If Alex ever loses, he goes in the ice bath.</p>
+    <p class="lead">An engine plays endless challenge-ladder matches for the PP Household: games to 11, win by 2, serve switches every 2 points, walls in play. Every shot is rolled from the player's moveset; results drift towards how the term actually went. If Alex ever loses, he goes in the ice bath.</p>
     <div class="device"><canvas id="led" width="1024" height="256"></canvas></div>
     <div class="btnrow" style="margin-top:10px">
       <button id="lineup">Show all six</button>
@@ -284,6 +284,14 @@ const over = m => (m.s[0] >= 11 || m.s[1] >= 11) && Math.abs(m.s[0] - m.s[1]) >=
 let L;   // league state
 function newTerm() {
   L = { ladder: [0, 1, 2, 3, 4, 5], rec: PLAYERS.map(() => ({ w: 0, l: 0 })), played: PLAYERS.map(() => 0), h2h: PLAYERS.map(() => PLAYERS.map(() => 0)), matches: 0, alexLosses: 0, last: null, block: null, queued: null };
+}
+// The term (ladder, records, head-to-head) is kept in this browser until "New term".
+const TERM_KEY = "pp-clock-term";
+function saveTerm() {
+  try { localStorage.setItem(TERM_KEY, JSON.stringify({ ...L, queued: null })); } catch (e) { /* storage blocked: the term just won't survive a reload */ }
+}
+function loadTerm() {
+  try { const saved = JSON.parse(localStorage.getItem(TERM_KEY)); if (saved && saved.rec && saved.rec.length === PLAYERS.length) L = { ...saved, queued: null }; } catch (e) { /* nothing saved or storage blocked */ }
 }
 // The rules of the term: you may only challenge the person exactly one place above you, and after a loss you can't
 // go straight back at the person who beat you. Who challenges how often follows how the term went: Allen played the
@@ -668,14 +676,17 @@ function renderTables() {
     const { w, l } = L.rec[p];
     return `<tr class="${live.includes(p) ? "live" : ""}"><td>${r + 1}</td><td>${sw(PLAYERS[p].colour)}${PLAYERS[p].name}</td><td>${w}-${l}</td><td>${w + l ? Math.floor(100 * w / (w + l)) + "%" : "–"}</td><td>${L.played[p]}</td></tr>`;
   }).join("");
-  document.getElementById("term").textContent = `${L.matches} matches this term (practice included) · Alex has lost ${L.alexLosses} (${L.alexLosses} ice bath${L.alexLosses === 1 ? "" : "s"})` + (L.block ? ` · ${PLAYERS[L.block.a].name} can't challenge ${PLAYERS[L.block.b].name} next` : "");
+  document.getElementById("term").textContent = `${L.matches} matches this term (practice included, saved in this browser) · Alex has lost ${L.alexLosses} (${L.alexLosses} ice bath${L.alexLosses === 1 ? "" : "s"})` + (L.block ? ` · ${PLAYERS[L.block.a].name} can't challenge ${PLAYERS[L.block.b].name} next` : "");
   document.getElementById("h2h").innerHTML = "<tr><th></th>" + PLAYERS.map(p => `<th>${p.name.slice(0, 3)}</th>`).join("") + "</tr>" +
     PLAYERS.map((p, i) => `<tr><th>${p.name}</th>${PLAYERS.map((_, j) => `<td>${i === j ? "·" : L.h2h[i][j] + L.h2h[j][i] ? L.h2h[i][j] + "-" + L.h2h[j][i] : ""}</td>`).join("")}</tr>`).join("");
+  saveTerm();
 }
 function renderPlayers() {
-  const label = { normal: "flat", chop: "chop", curve: "curve", snake: "snake", wall: "off the wall", smash: "smash" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", snake: "#50ff70", wall: "#d25a00", smash: "#ff5020" };
+  const label = { normal: "flat", chop: "chop", curve: "curve", snake: "snake", wall: "off the wall", smash: "smash", delay: "delayed return" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", snake: "#50ff70", wall: "#d25a00", smash: "#ff5020", delay: "#40e0e0" };
+  const pct = v => Math.round(v * 100);
+  const serves = p => { const plain = 1 - p.wallServe - p.fastServe - p.chopServe - p.curveServe; return [["off the wall", p.wallServe], ["fast", p.fastServe], ["chop", p.chopServe], ["curve", p.curveServe], ["plain", plain]].filter(([, v]) => v > 0).map(([k, v]) => `${k} ${pct(v)}%`).join(" · "); };
   document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· ${p.grip} · consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · composure ${Math.round(p.comp * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
-    <div>${p.traits}</div><div style="margin-top:6px">${Object.entries(p.mv).map(([k, v]) => `<div class="muted">${label[k]} ${Math.round(v * 100)}%</div><div class="bar"><i style="width:${v * 100}%;background:${mc[k]}"></i></div>`).join("")}</div></div>`).join("");
+    <div>${p.traits}</div><div class="muted" style="margin-top:6px">Serves: ${serves(p)}</div><div style="margin-top:6px">${Object.entries(p.mv).map(([k, v]) => `<div class="muted">${label[k]} ${Math.round(v * 100)}%</div><div class="bar"><i style="width:${v * 100}%;background:${mc[k]}"></i></div>`).join("")}</div></div>`).join("");
 }
 function fillSelects() {
   for (const id of ["nextA", "nextB"]) document.getElementById(id).innerHTML = PLAYERS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("");
@@ -904,7 +915,7 @@ function runTests() {
   document.getElementById("tests").textContent = lines.join("\n");
   return fails;
 }
-newTerm(); fillSelects(); renderPlayers(); renderTables(); buildMoveDemos(); runTests(); requestAnimationFrame(frame);
+newTerm(); loadTerm(); fillSelects(); renderPlayers(); renderTables(); buildMoveDemos(); runTests(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>

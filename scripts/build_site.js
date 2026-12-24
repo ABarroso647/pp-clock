@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Build the update page: site/index.html with apps/pingpong.ax embedded behind a Copy button.
+// Build the code page (site/index.html with apps/pingpong.ax embedded behind a Copy button)
+// plus the browser simulator and stats card designs it links to.
 // usage: node scripts/build_site.js [outdir]   (default _site/; CI publishes it to GitHub Pages)
 "use strict";
 const fs = require("fs");
@@ -26,4 +27,10 @@ const html = fs.readFileSync(path.join(root, "site/index.html"), "utf8")
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, "index.html"), html);
 fs.copyFileSync(app, path.join(out, "pingpong.ax"));
+const pages = {
+  "simulator.html": "prototype/pingpong-sim.html",
+  "stats-cards.html": "prototype/stats-samples.html",
+  "stats-mock.svg": "prototype/stats-mock.svg",
+};
+for (const [name, src] of Object.entries(pages)) fs.copyFileSync(path.join(root, src), path.join(out, name));
 console.log(`built ${path.relative(root, out)}/ from ${commit} (${date}, ${values.KB} KB)`);
