@@ -76,7 +76,6 @@ Open <http://pp-clock.local> → **Apps** → tap the **⚙** next to `pingpong`
 | Setting | What it does |
 |---|---|
 | **Speed** | How fast the game plays (0.5 to 4, normally 1) |
-| **Curly Adam** | Adam's curly hair. Off gives him a buzzcut |
 | **Screen schedule** | Turns the screen off at night (see below) |
 
 ---
