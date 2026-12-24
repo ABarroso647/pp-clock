@@ -25,19 +25,19 @@ clock itself. It doesn't need the internet or a computer to keep playing.
 
 The game plays on its own. There are three buttons on top of the clock.
 
-### ⬅️ Left button: the ladder
+### 👈 Left button: the ladder
 
 Shows who's where on the ladder, then each player's win % and win/loss record, in ladder order.
 
 <img src="docs/images/left-ladder.gif" alt="Ladder standings and each player's record" width="544">
 
-### ➡️ Right button: the players
+### 👉 Right button: the players
 
 Shows all six players, in ladder order.
 
 <img src="docs/images/right-people.gif" alt="All six players in ladder order" width="544">
 
-### ⏺️ Middle button: battery and temperature
+### 🔘 Middle button: battery and temperature
 
 Shows the battery level, then the temperature. The temperature comes from inside the clock, so it
 reads a bit warmer than the room.
@@ -68,7 +68,7 @@ He takes an ice bath.
 - **Win/loss records are saved** and survive the clock being turned off. The ladder order starts
   over each time the clock restarts.
 
-### ⚙️ Settings
+### 🔧 Settings
 
 Open <http://pp-clock.local> → **Apps** → tap the **⚙** next to `pingpong`.
 
@@ -135,7 +135,7 @@ routers have one.
 
 ---
 
-## 🛠️ Setting up a new clock
+## 🧰 Setting up a new clock
 
 Only needed for a brand-new or fully reset clock.
 
