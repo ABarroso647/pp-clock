@@ -1,0 +1,42 @@
+# On every push to main: run the parity verifier, then publish the update page
+# (https://abarroso647.github.io/conte_clock/) with the latest apps/pingpong.ax behind a Copy button.
+name: Publish update page
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # build_site.js reads the date of the last change to apps/pingpong.ax
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node verifier/verify.js
+      - run: node scripts/build_site.js _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

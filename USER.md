@@ -159,19 +159,21 @@ Dashboard **Power** switch) to wake it early; it stays on until the next off tim
 ### Updating the app
 
 Replace the script in place; **don't delete it**. Deleting `pingpong` erases its saved win/loss
-totals and settings, while replacing it keeps them. Saving needs free memory in one piece
-(about 4 KB plus the ~28 KB script), which a clock that has run for a while may not have, so
-**reboot first**:
+totals and settings, while replacing it keeps them.
 
-1. Unplug the clock for 5 seconds and plug it back in (or
-   `curl -X POST http://<clock-ip>/api/v1/device/reboot`). Wait until the game shows.
-2. Web UI **Scripts** → `pingpong` → select all, delete until the box is empty, paste the new
-   [`apps/pingpong.ax`](apps/pingpong.ax) **once** (size bar about 28 KB, ends with a single
-   `return PingPong()`) → **Save** straight away. Or from the repo: `scripts/deploy.sh apps/pingpong.ax`.
+1. Open <https://abarroso647.github.io/conte_clock/> and tap **Copy code** (latest verified
+   version; published from `main` by GitHub Actions).
+2. Web UI **Scripts** → `pingpong` → select all, delete until the box is empty, paste **once**
+   (size bar about 28 KB, ends with a single `return PingPong()`) → **Save**. Or from the repo:
+   `scripts/deploy.sh apps/pingpong.ax`.
 
-Still `507 not enough memory` right after a reboot: reboot once more and save. Last resort only:
-delete `pingpong`, reboot, install it as a new script and switch it on in **Apps** (totals and
-settings start over). "Source over 54,328 bytes" means the code was pasted twice.
+`507 not enough memory`: saving needs free memory in one piece (about 4 KB plus the ~28 KB
+script), which a clock that has run for a while may not have. Restart it (hold **Left + Right**
+~3 s off, then again on; unplugging alone doesn't restart it because of the battery; or
+`curl -X POST http://<clock-ip>/api/v1/device/reboot`), wait until the game shows and save
+again. Last resort only: delete `pingpong`, reboot, install it as a new script and switch it on
+in **Apps** (totals and settings start over). "Source over 54,328 bytes" means the code was
+pasted twice.
 
 ---
 
@@ -186,6 +188,7 @@ Put one 1Password item in a vault shared with Alex:
 
 - **Repo:** https://github.com/ABarroso647/conte_clock
 - **Clock name:** `pp-clock` → open `http://pp-clock.local` when your device is on the same Wi-Fi as the clock
+- **Update page:** https://abarroso647.github.io/conte_clock/ → **Copy code** (see section 3)
 - **AWTRIX login:** username/password only if you enable authentication in AWTRIX Settings. It is
   off right now, so anyone on the clock's LAN can open its web UI.
 

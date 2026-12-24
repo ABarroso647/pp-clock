@@ -80,25 +80,29 @@ it isn't part of using or updating the app.
 
 Do this on a phone or laptop on the **same Wi-Fi as the clock**.
 
-1. **Get the new code.** Adam sends it to you, or (with repo access) open
-   [`apps/pingpong.ax`](apps/pingpong.ax) on GitHub → **Raw** → **Select all** → **Copy**.
-2. **Unplug the clock for 5 seconds and plug it back in.** Wait until the game is showing.
-   This frees up memory; skipping it is what causes "not enough memory".
-3. Open `http://pp-clock.local` → **Scripts** tab → tap `pingpong`.
-4. Tap in the code box → **Select all** → delete until the box is **empty**.
-5. Paste **once**. Check:
+1. **Copy the new code:** open **<https://abarroso647.github.io/conte_clock/>** and tap
+   **Copy code**. The page always holds the latest version that passed the verifier, and says
+   when it was updated.
+2. Open `http://pp-clock.local` → **Scripts** tab → tap `pingpong`.
+3. Tap in the code box → **Select all** → delete until the box is **empty**.
+4. Paste **once**. Check:
    - first line is `# @name    Ping Pong Ladder`
    - last line is `return PingPong()`, and it's there only once
-   - the size bar under the box shows about **28 KB** (about 57 KB = pasted twice: go back to step 4)
-6. Tap **Save** straight away, before doing anything else in the web page.
+   - the size bar under the box shows about **28 KB** (about 57 KB = pasted twice: go back to step 3)
+5. Tap **Save**.
 
 The game restarts with the new code within a second or two. The win/loss totals and settings stay;
 the ladder order goes back to its starting order (it always does on a restart).
 
+**If Save says *not enough memory*:** the clock's memory is too broken up after running a long
+time. Restart it: hold **Left + Right** on top for ~3 s to switch it off, then again to switch it
+on (unplugging alone doesn't restart it; the battery keeps it running). When the game shows, do
+steps 2–5 again.
+
 **Do not delete the script to update it.** Deleting `pingpong` also erases the win/loss totals and
-settings. If **Save** says *not enough memory*: unplug/replug once more and Save right after it
-starts. Only if that keeps failing, delete `pingpong`, make a new script named exactly `pingpong`,
-paste, Save, and switch it on in the **Apps** tab; the totals start again from zero.
+settings. Only if Save still fails right after a restart, delete `pingpong`, make a new script
+named exactly `pingpong`, paste, Save, and switch it on in the **Apps** tab; the totals start
+again from zero.
 
 If the screen shows red `ERR:pingpong`, the error message is next to `pingpong` in the
 **Scripts** tab: send it to Adam.
@@ -150,6 +154,8 @@ A 1Password item shared with Alex needs only:
 
 - **Repo:** https://github.com/ABarroso647/conte_clock
 - **Clock name/hostname:** `pp-clock` → open `http://pp-clock.local` on the same Wi-Fi as the clock
+- **Update page:** https://abarroso647.github.io/conte_clock/ (Copy code button, see
+  [Updating the app](#updating-the-app-from-a-phone))
 - **AWTRIX login:** only if you enable authentication in AWTRIX Settings. It is off right now,
   so anyone connected to the same LAN as the clock can open its web UI.
 
@@ -193,18 +199,30 @@ Needs `curl` and `jq`, plus `.env` with `AWTRIX_HOST=` (and `AWTRIX_AUTH=user:pa
 | `scripts/apps.sh status` | Print which apps are enabled plus `currentApp`, fps and battery |
 | `scripts/deploy.sh apps/pingpong.ax` | Upload the script, check for compile errors, pin it and print the panel |
 | `node verifier/verify.js` | Parity verifier (Berry app vs JS prototype) |
+| `node scripts/build_site.js` | Build the update page into `_site/` (open `_site/index.html` to preview) |
 
 The web UI **Apps** tab does the same toggles visually (switch apps on/off, drag order).
 
-**Updating `pingpong` from the repo:** reboot first so the memory is in one piece, then replace
-in place (same as the phone steps above; replacing keeps the saved totals and settings):
+**Publishing the update page:** every push to `main` runs `.github/workflows/pages.yml`: the
+verifier, then `scripts/build_site.js`, then GitHub Pages. A failing verifier keeps the previous
+page up. One-time setup (repo must be public, or on a paid plan): **Settings → Pages → Source:
+GitHub Actions**.
+
+**Updating `pingpong` from the repo:** replace in place (same as the phone steps above;
+replacing keeps the saved totals and settings):
+
+```sh
+scripts/deploy.sh apps/pingpong.ax
+```
+
+On `507 not enough memory`, reboot to defragment the memory and deploy again:
 
 ```sh
 curl -X POST "http://$AWTRIX_HOST/api/v1/device/reboot"   # wait ~20 s for the game to show
 scripts/deploy.sh apps/pingpong.ax
 ```
 
-A `507 not enough memory` right after a reboot means it really doesn't fit. Only then
+A `507` right after a reboot means it really doesn't fit. Only then
 `curl -X DELETE http://$AWTRIX_HOST/api/v1/apps/pingpong` (erases totals and settings), reboot,
 deploy and `scripts/apps.sh only-pingpong`.
 
@@ -246,6 +264,9 @@ prototype/*                   earlier design prototypes
 verifier/                     parity verifier (Node + host Berry)
 scripts/deploy.sh             install/pin/read back over the LAN API
 scripts/apps.sh               only-pingpong / all / status rotation helper
+scripts/build_site.js         builds the update page (site/index.html + the app) into _site/
+site/index.html               update page template: Copy code button + steps
+.github/workflows/pages.yml   verify, build and publish the update page on push to main
 USER.md                       full setup, sharing and troubleshooting guide
 .env.example                  AWTRIX_HOST / AWTRIX_AUTH template
 .agents/, .claude/            AWTRIX Berry skill (project-local)

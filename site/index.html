@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ping Pong Ladder · update the clock</title>
+<style>
+  :root { color-scheme: dark; --bg:#0c0e11; --panel:#15191f; --line:#262c35; --fg:#e6e6e6; --muted:#8b939d; --accent:#ffd21a; --ok:#3ccf5a; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.5 system-ui, sans-serif; }
+  main { max-width:34rem; margin:0 auto; padding:1.5rem 1rem 3rem; }
+  h1 { font-size:1.4rem; margin:0 0 .25rem; }
+  .meta { color:var(--muted); font-size:.9rem; margin:0 0 1.25rem; }
+  #copy { width:100%; padding:1.1rem; font:600 1.25rem system-ui, sans-serif; border:0; border-radius:12px; background:var(--accent); color:#111; cursor:pointer; }
+  #copy.done { background:var(--ok); }
+  #status { min-height:1.5em; margin:.5rem 0 1rem; text-align:center; color:var(--muted); }
+  ol { padding-left:1.3rem; } li { margin:.4rem 0; }
+  a { color:var(--accent); }
+  code { background:var(--panel); padding:0 .3em; border-radius:4px; }
+  .box { background:var(--panel); border-radius:12px; padding:.75rem 1rem; margin:1rem 0; }
+  summary { cursor:pointer; color:var(--muted); }
+  textarea { width:100%; height:14rem; box-sizing:border-box; margin-top:.5rem; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px; font:12px/1.4 ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ping Pong Ladder: update the clock</h1>
+  <p class="meta">Latest version · updated {{DATE}} · {{COMMIT}} · {{KB}} KB</p>
+  <button id="copy" type="button">Copy code</button>
+  <p id="status" role="status"></p>
+  <ol>
+    <li>Tap <b>Copy code</b> above.</li>
+    <li>On the clock's Wi-Fi, open <a href="http://pp-clock.local">pp-clock.local</a> → <b>Scripts</b> → tap <code>pingpong</code>.</li>
+    <li>Tap in the code box → <b>Select all</b> → delete until it's empty.</li>
+    <li>Paste <b>once</b>. The size bar shows about <b>{{KB}} KB</b> and the last line is <code>return PingPong()</code>.</li>
+    <li>Tap <b>Save</b>. The game restarts with the new code; win/loss totals and settings stay.</li>
+  </ol>
+  <div class="box">
+    <b>Save says “not enough memory”?</b> Restart the clock: hold <b>Left + Right</b> on top for about
+    3 s to switch it off, then again to switch it on. When the game shows, go back to step 2.
+    Don't delete <code>pingpong</code>: that erases the totals.
+  </div>
+  <details>
+    <summary>Show the code</summary>
+    <textarea id="code" readonly spellcheck="false">{{CODE}}</textarea>
+    <p><a href="pingpong.ax" download>Download pingpong.ax</a></p>
+  </details>
+</main>
+<script>
+  const btn = document.getElementById("copy");
+  const status = document.getElementById("status");
+  const box = document.getElementById("code");
+  btn.addEventListener("click", async () => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(box.value);
+      ok = true;
+    } catch (e) {
+      // Older browsers: copy from the visible text box instead.
+      box.closest("details").open = true;
+      box.focus();
+      box.setSelectionRange(0, box.value.length);
+      try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+    }
+    btn.textContent = ok ? "Copied ✓" : "Copy didn't work";
+    btn.classList.toggle("done", ok);
+    status.textContent = ok
+      ? "Now paste it into pingpong on the clock (step 2)."
+      : "The code is selected below: use your phone's Copy, then step 2.";
+  });
+</script>
+</body>
+</html>
