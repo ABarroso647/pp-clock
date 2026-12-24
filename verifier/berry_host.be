@@ -57,7 +57,7 @@ class _Store
     self.reset()
   end
   def reset()
-    self.vals = {"speed": 1, "curly": true, "sched": false, "off_h": 23, "off_m": 0, "on_h": 8, "on_m": 0}
+    self.vals = {"speed": 1, "sched": false, "off_h": 23, "off_m": 0, "on_h": 8, "on_m": 0}
   end
   def get(k)
     return self.vals.find(k)

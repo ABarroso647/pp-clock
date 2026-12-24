@@ -23,6 +23,13 @@
   canvas { width:100%; height:auto; display:block; border-radius:6px; background:#040404; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px; }
   .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 10px; font-weight:600; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px; }
+  .tabs a { color:var(--muted); text-decoration:none; padding:5px 12px; border:1px solid var(--line); border-radius:999px; font-size:13px; }
+  .tabs a.on { color:#000; background:#ffd84d; border-color:#ffd84d; }
+  body:not(.view-moves) #movesCard, body:not(.view-tests) #testsCard { display:none; }
+  body.view-moves main > :not(h1):not(.tabs):not(#movesCard), body.view-tests main > :not(h1):not(.tabs):not(#testsCard),
+  body.view-moves aside, body.view-tests aside { display:none; }
+  body.view-moves .wrap, body.view-tests .wrap { grid-template-columns:1fr; }
   button, select { background:#232a33; color:var(--fg); border:1px solid #333c47; border-radius:7px; padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
   button:hover { background:#2c3540; } .btnrow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
@@ -46,20 +53,21 @@
 <div class="wrap">
   <main>
     <h1>Gamer House ping pong · ladder sim<span class="tag">PROTOTYPE</span></h1>
+    <nav class="tabs"><a href="#" data-v="">Ladder</a><a href="#moves" data-v="moves">All the moves</a><a href="#tests" data-v="tests">What we test</a></nav>
     <p class="lead">An engine plays endless challenge-ladder matches for the PP Household: games to 11, win by 2, serve switches every 2 points, walls in play. Every shot is rolled from the player's moveset; results drift towards how the term actually went. If Alex ever loses, he goes in the ice bath.</p>
     <div class="device"><canvas id="led" width="1024" height="256"></canvas></div>
     <div class="btnrow" style="margin-top:10px">
       <button id="lineup">Show all six</button>
       <button id="bath">Show the ice bath</button>
       <button id="resume">Resume the sim</button>
-      <label class="muted"><input type="checkbox" id="curly" checked> Curly Adam (back then)</label>
     </div>
-    <div class="card" style="margin-top:14px">
+    <div class="card" id="movesCard">
       <h2>All the moves, on a loop</h2>
       <div class="sgrid" id="movegrid"></div>
     </div>
-    <div class="card">
-      <h2>Self-tests</h2>
+    <div class="card" id="testsCard">
+      <h2>What we test</h2>
+      <p class="muted" style="margin:0 0 10px">These checks run every time this page loads. Every update to the clock has to pass them too: the verifier only passes when all of them do.</p>
       <pre id="tests"></pre>
     </div>
     <div class="card" style="margin-top:14px">
@@ -177,9 +185,8 @@ const PLAYERS = [
   { name: "Adam", colour: 0x5a8cff, grip: "left-handed · backhand only", cons: 0.943, ret: 0.55, comp: 0.45, bite: 0.55, form: 0.008, lefty: true, delayErr: 0.10, choke: { lead: 2, from: 8, amt: 0.012 },
     mv: { normal: .20, chop: .54, curve: .10, wall: .08, delay: .08 },
     traits: "Left-handed, backhand only, extremely defensive: mostly chops, with a flat backhand and a bit of curve off the backhand; never smashes, no killer shot, so long rallies. Tries the delayed return now and then — Alex's is way better. Never fast-serves — his fast smash was the chopped serve — plus wall serves. Consistent, but has bottled a lead (even against Alex).",
-    headThen: [".hHhHhH.", "HhHHhHhH", "HHSSSSHH", "hSESSESh", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"],   // the curly years
-    head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut, blue hoodie
-  { name: "Allen", colour: 0xffd000, grip: "penhold (Chinese grip)", pen: true, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
+    head: [".hHhHhH.", "HhHHhHhH", "HHSSSSHH", "hSESSESh", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // curly hair, blue hoodie
+  { name: "Allen", colour: 0xffd000, grip: "penhold (Chinese grip)", pen: true, cons: 0.935, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.105, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
     mv: { normal: .45, wall: .10, smash: .45 },
     traits: "Smashes everything (never chops) and misses a lot of them. Very high highs, very low lows. Flies out to early leads, then throws them.",
     head: ["..JJJJ..", "JJJJSJJJ", "JJSSSSJJ", "SUEUUEUS", ".SSSsSS.", ".SWWWWS.", "..SSSS..", "SSWWWWSS"] },  // gold glasses, tank top
@@ -216,8 +223,7 @@ PLAYERS.forEach(p => {
   p.fastServe = FAST_SERVE[p.name]; p.fastErr = FAST_SERVE_ERR[p.name];
   p.chopServe = CHOP_SERVE[p.name] || 0; p.curveServe = CURVE_SERVE[p.name] || 0;
 });
-let curlyAdam = true;   // back then Adam had curly hair; the toggle swaps his head
-const head = (i, x, y, t, o = {}) => spr(x, y, curlyAdam && PLAYERS[i].headThen ? PLAYERS[i].headThen : PLAYERS[i].head, { ...o, map: { ...(o.map || {}), ...((t + i * 977) % 4300 < 130 ? { E: "s" } : {}) } });
+const head = (i, x, y, t, o = {}) => spr(x, y, PLAYERS[i].head, { ...o, map: { ...(o.map || {}), ...((t + i * 977) % 4300 < 130 ? { E: "s" } : {}) } });
 
 // ═════════════ engine ═════════════
 const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / Math.sqrt(0.5); };
@@ -684,8 +690,11 @@ function renderTables() {
 function renderPlayers() {
   const label = { normal: "flat", chop: "chop", curve: "curve", snake: "snake", wall: "off the wall", smash: "smash", delay: "delayed return" }, mc = { normal: "#8b939d", chop: "#40c0ff", curve: "#c080ff", snake: "#50ff70", wall: "#d25a00", smash: "#ff5020", delay: "#40e0e0" };
   const pct = v => Math.round(v * 100);
+  // share of rally shots that land on an average night, before pressure from the other player or a long rally
+  const err = (p, k) => k === "smash" && p.smashErr != null ? p.smashErr : k === "delay" && p.delayErr != null ? p.delayErr : MOVES[k].e;
+  const success = p => Object.entries(p.mv).reduce((t, [k, v]) => t + v * (p.cons - err(p, k)), 0);
   const serves = p => { const plain = 1 - p.wallServe - p.fastServe - p.chopServe - p.curveServe; return [["off the wall", p.wallServe], ["fast", p.fastServe], ["chop", p.chopServe], ["curve", p.curveServe], ["plain", plain]].filter(([, v]) => v > 0).map(([k, v]) => `${k} ${pct(v)}%`).join(" · "); };
-  document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· ${p.grip} · consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · composure ${Math.round(p.comp * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
+  document.getElementById("players").innerHTML = PLAYERS.map(p => `<div class="pc">${sw(p.colour)}<b>${p.name}</b> <span class="muted">· ${p.grip} · shot success ${(success(p) * 100).toFixed(1)}% · base consistency ${(p.cons * 100).toFixed(1)} · return ${Math.round(p.ret * 100)} · composure ${Math.round(p.comp * 100)} · form swing ±${(p.form * 100).toFixed(1)}</span>
     <div>${p.traits}</div><div class="muted" style="margin-top:6px">Serves: ${serves(p)}</div><div style="margin-top:6px">${Object.entries(p.mv).map(([k, v]) => `<div class="muted">${label[k]} ${Math.round(v * 100)}%</div><div class="bar"><i style="width:${v * 100}%;background:${mc[k]}"></i></div>`).join("")}</div></div>`).join("");
 }
 function fillSelects() {
@@ -764,7 +773,6 @@ document.getElementById("reset").onclick = () => { newTerm(); scene = null; scen
 document.getElementById("lineup").onclick = () => { scene = { kind: "lineup", dur: 1e9, next: () => {} }; sceneT = 0; };
 document.getElementById("bath").onclick = () => { scene = { kind: "icebath", dur: 1e9, next: () => {} }; sceneT = 0; };
 document.getElementById("resume").onclick = () => { scene = null; sceneT = 0; };
-document.getElementById("curly").onchange = e => curlyAdam = e.target.checked;
 document.getElementById("queue").onclick = () => {   // a legal challenge (one place up, not blocked) counts for the ladder; anything else is practice
   const a = +document.getElementById("nextA").value, b = +document.getElementById("nextB").value; if (a === b) return;
   const ladder = legal(a) === b; L.queued = [a, b, !ladder]; log(`(queued: ${PLAYERS[a].name} vs ${PLAYERS[b].name}${ladder ? "" : " as practice: you can only challenge one place up"})`);
@@ -916,6 +924,15 @@ function runTests() {
   return fails;
 }
 newTerm(); loadTerm(); fillSelects(); renderPlayers(); renderTables(); buildMoveDemos(); runTests(); requestAnimationFrame(frame);
+if (typeof window !== "undefined") {   // #moves and #tests show those cards on their own
+  const showView = () => {
+    const v = ["moves", "tests"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "";
+    document.body.className = v ? "view-" + v : "";
+    document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
+  };
+  window.addEventListener("hashchange", showView);
+  showView();
+}
 </script>
 </body>
 </html>
