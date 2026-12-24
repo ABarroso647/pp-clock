@@ -1,4 +1,4 @@
-# 🏓 Conte Clock
+# 🏓 PP Clock
 
 <p align="center">
   <img src="docs/images/gameplay.gif" alt="A match playing on the clock" width="544">
@@ -11,7 +11,7 @@ clock itself. It doesn't need the internet or a computer to keep playing.
 | | |
 |---|---|
 | 🌐 **Clock settings page** | <http://pp-clock.local> (be on the same Wi-Fi as the clock) |
-| 📋 **Latest code** | <https://abarroso647.github.io/conte_clock/> (one tap to copy) |
+| 📋 **Latest code** | <https://abarroso647.github.io/pp-clock/> (one tap to copy) |
 
 **Jump to:** [Using the clock](#-using-the-clock) ·
 [Screen off at night](#-turning-the-screen-off-at-night) ·
@@ -100,7 +100,7 @@ Open <http://pp-clock.local> → **Apps** → tap the **⚙** next to `pingpong`
 
 ## 🔄 Updating the code
 
-1. Open the [code page](https://abarroso647.github.io/conte_clock/) and tap **Copy code**.
+1. Open the [code page](https://abarroso647.github.io/pp-clock/) and tap **Copy code**.
 2. Open <http://pp-clock.local> → **Scripts** → tap `pingpong`.
 3. Delete all the old code, paste the new code **once**, and tap **Save**.
 
@@ -153,7 +153,7 @@ set the hostname to `pp-clock`.
 
 **3. Add the game.**
 
-1. Open the [code page](https://abarroso647.github.io/conte_clock/) and tap **Copy code**.
+1. Open the [code page](https://abarroso647.github.io/pp-clock/) and tap **Copy code**.
 2. Open <http://pp-clock.local> → **Scripts** → **+**, name it `pingpong`, paste, and tap **Save**.
 3. To show only the game: go to **Apps** and switch off Time, Date, Temperature, Humidity and Battery.
 

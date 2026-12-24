@@ -1,5 +1,5 @@
 # On every push to main: run the parity verifier, then publish the update page
-# (https://abarroso647.github.io/conte_clock/) with the latest apps/pingpong.ax behind a Copy button.
+# (https://abarroso647.github.io/pp-clock/) with the latest apps/pingpong.ax behind a Copy button.
 name: Publish update page
 on:
   push:
