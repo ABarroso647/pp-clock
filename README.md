@@ -172,6 +172,7 @@ verifier/                     checks the clock game draws exactly what the brows
 scripts/                      upload to the clock, switch apps, build the code page
 site/index.html               the code page
 docs/images/                  the pictures in this README
+.agents/skills/               AWTRIX NG skill for AI coding agents, by Blueforcer (see its LICENSE.md)
 ```
 
 ### Commands
@@ -191,3 +192,10 @@ Commands that talk to the clock read its address from `.env` (copy `.env.example
 Every push to `main` runs the verifier and, if it passes, publishes the code page to GitHub Pages.
 
 </details>
+
+## Credits
+
+Runs on [AWTRIX NG](https://github.com/Blueforcer/awtrix-ng) by Blueforcer. The game was written with
+help from the official AWTRIX NG Berry app skill (`.agents/skills/awtrix-berry-app`), also by
+Blueforcer, licensed under the
+[PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0).
