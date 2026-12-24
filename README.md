@@ -260,7 +260,8 @@ Exits `0` with `PASS`, otherwise names the first differing pixel/frame. Berry bu
 ```text
 apps/pingpong.ax              Berry app installed on the TC001
 prototype/pingpong-sim.html   browser prototype (source of truth for the port)
-prototype/*                   earlier design prototypes
+prototype/stats-samples.html  stats breakdown card samples (ladder loop cards)
+prototype/stats-mock.svg      stats card mockup
 verifier/                     parity verifier (Node + host Berry)
 scripts/deploy.sh             install/pin/read back over the LAN API
 scripts/apps.sh               only-pingpong / all / status rotation helper
