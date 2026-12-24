@@ -12,6 +12,7 @@ clock itself. It doesn't need the internet or a computer to keep playing.
 |---|---|
 | 🌐 **Clock settings page** | <http://pp-clock.local> (be on the same Wi-Fi as the clock) |
 | 📋 **Latest code** | <https://abarroso647.github.io/pp-clock/> (one tap to copy) |
+| 🎾 **Watch the ladder** | <https://abarroso647.github.io/pp-clock/simulator.html> (live matches, everyone's moves and skills, head-to-head) |
 
 **Jump to:** [Using the clock](#-using-the-clock) ·
 [Screen off at night](#-turning-the-screen-off-at-night) ·
@@ -170,7 +171,7 @@ prototype/pingpong-sim.html   browser version of the game it was built from
 prototype/stats-*             stats card designs
 verifier/                     checks the clock game draws exactly what the browser version draws
 scripts/                      upload to the clock, switch apps, build the code page
-site/index.html               the code page
+site/index.html               the code page (also publishes the simulator and stats card designs)
 docs/images/                  the pictures in this README
 .agents/skills/               AWTRIX NG skill for AI coding agents, by Blueforcer (see its LICENSE.md)
 ```
