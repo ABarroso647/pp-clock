@@ -4,7 +4,7 @@
   <img src="docs/images/gameplay.gif" alt="A match playing on the clock" width="544">
 </p>
 
-Our endless ping pong challenge ladder between the six of us, playing on a little pixel clock
+An endless ping pong challenge ladder for the PP Household, playing on a little pixel clock
 (Ulanzi TC001 running AWTRIX NG). Every rally, score, call-out and win/loss record happens on the
 clock itself. It doesn't need the internet or a computer to keep playing.
 
