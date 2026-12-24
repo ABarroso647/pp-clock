@@ -1,9 +1,10 @@
 <!doctype html>
 <!--
-  PROTOTYPE: Gamer House ping pong sim. Throwaway. No API: a small game engine plays endless ladder matches
+  PROTOTYPE: Gamer House ping pong sim. No API: a small game engine plays endless ladder matches
   between the six roommates on a 32x8 TC001-style display. Games to 11, win by 2, serve switches every 2 points,
   wall shots allowed (serves too). Each player has a moveset and stats tuned so the long-run head-to-heads match
-  how the term actually went (see PLAYERS). Drawing calls mirror the AWTRIX Berry API so it ports to a .ax script.
+  how the term actually went (see PLAYERS). Drawing calls mirror the AWTRIX Berry API; apps/pingpong.ax is the
+  port and verifier/verify.js compares it pixel-for-pixel against this file's script.
 -->
 <html lang="en">
 <head>
@@ -156,13 +157,13 @@ function spr(x, y, rows, o = {}) {
   for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
     let ch = rows[j][o.flipX ? rows[j].length - 1 - i : i]; if (ch === ".") continue;
     if (o.map && o.map[ch]) ch = o.map[ch];
-    let c = null;   // (o.cold handled below)
+    let c = null;
     if (o.cold) c = mixc(PAL[ch], (ch === "S" || ch === "s" || ch === "E") ? 0x70b0ff : PAL[ch], o.cold);
     pixel(x + i, y + j, o.dim ? scale(c ?? PAL[ch], o.dim) : c ?? PAL[ch]);
   }
 }
 // Stats are tuned with a Monte Carlo so the long-run head-to-heads land near how the term went:
-// Alex ~90% vs Max (Max beat him twice), ~98%+ vs everyone else; Max ~70% vs Adam and ~90% vs Allen;
+// Alex ~90% vs Max (Max beat him twice), ~98%+ vs everyone else; Max ~80% vs Adam and ~90% vs Allen;
 // Adam ~60% vs Allen; Adrian a bit below Adam/Allen; Cameron last. "form" = per-match swing (Allen: huge).
 const PLAYERS = [
   { name: "Alex", colour: 0xffffff, grip: "shakehand", cons: 0.993, ret: 0.72, comp: 0.70, form: 0.006, tryhard: { from: 11, amt: 0.008, serve: 0.10 }, delayErr: 0.015,
@@ -177,7 +178,7 @@ const PLAYERS = [
     mv: { normal: .20, chop: .54, curve: .10, wall: .08, delay: .08 },
     traits: "Left-handed, backhand only, extremely defensive: mostly chops, with a flat backhand and a bit of curve off the backhand; never smashes, no killer shot, so long rallies. Tries the delayed return now and then — Alex's is way better. Never fast-serves — his fast smash was the chopped serve — plus wall serves. Consistent, but has bottled a lead (even against Alex).",
     headThen: [".hHhHhH.", "HhHHhHhH", "HHSSSSHH", "hSESSESh", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"],   // the curly years
-    head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut now, blue hoodie
+    head: ["........", "..nnnn..", ".nSSSnn.", "sSESSESs", ".SSSsSS.", ".SSmmSS.", "Q.SSSS.Q", "QQWQQWQQ"] },   // buzzcut, blue hoodie
   { name: "Allen", colour: 0xffd000, grip: "penhold (Chinese grip)", pen: true, cons: 0.947, ret: 0.50, comp: 0.22, form: 0.025, smashErr: 0.13, early: 0.07, choke: { lead: 2, from: 3, amt: 0.09 },
     mv: { normal: .45, wall: .10, smash: .45 },
     traits: "Smashes everything (never chops) and misses a lot of them. Very high highs, very low lows. Flies out to early leads, then throws them.",
@@ -194,18 +195,17 @@ const PLAYERS = [
 const MOVES = { serve: { p: 0, e: 0 }, wallserve: { p: 0, e: 0.02 }, fastserve: { p: 0, e: 0.10 }, chopserve: { p: 0, e: 0.015 }, curveserve: { p: 0, e: 0.025 }, normal: { p: 0.00, e: 0.00 }, chop: { p: 0.08, e: 0.02 }, curve: { p: 0.10, e: 0.03 }, snake: { p: 0.12, e: 0.03 }, wall: { p: 0.09, e: 0.04 }, smash: { p: 0.26, e: 0.12 }, delay: { p: 0.12, e: 0.04 } };   // delay = the delayed return: waits until the ball is really low, scoops it back
 const RALLY_PRESSURE = 0.012;   // per shot already played in the rally
 // Serving: how much pressure a normal serve puts on the returner, and how often they go off the wall instead.
-// Max went to the wall on serve the most, then Alex; Adam chopped his serves a lot; Adrian & Cameron never use the wall.
+// Max went to the wall on serve the most, then Adam and Alex; Adam chopped his serves a lot; Adrian & Cameron never use the wall.
 const SERVES = { Alex: [0.30, 0.40], Max: [0.20, 0.50], Adam: [0.20, 0.45], Allen: [0.10, 0.25], Adrian: [0.08, 0], Cameron: [0.06, 0] };
 // Final serve mixes (everything is a % of serves): Alex wall 40 / fast 16 / curve 25 / plain 19 · Max wall 50 / fast 8 / plain 42
-// · Adam wall 45 / chop 40 / plain 15 (no fast serves — his chop serve is his fast smash) · Allen wall 25 / fast 38 / plain 37
+// · Adam wall 45 / chop 40 / plain 15 (no fast serves — he chops his serve instead) · Allen wall 25 / fast 38 / plain 37
 // · Adrian & Cameron fast 6 / plain 94, never the wall.
 // How much a wall serve hurts: Max's was a real weapon off the wall (and fast off it), Adam could sting too.
 const WALL_SERVE_BITE = { Alex: 0.14, Max: 0.18, Adam: 0.14, Allen: 0.10, Adrian: 0.08, Cameron: 0.08 };
-// Fast serves: the gamble behind the faults. Allen and Alex tried to blitz them a lot; Adam occasionally blasted one
-// that just rolled past for an ace.
+// Fast serves: the gamble behind the faults. Allen tried to blitz them the most, then Alex; Max, Adrian and
+// Cameron rarely tried one; Adam never did.
 const FAST_SERVE = { Alex: 0.16, Max: 0.08, Adam: 0, Allen: 0.38, Adrian: 0.06, Cameron: 0.06 };
-// How well each of you landed it when you tried: Alex and Max most consistent, Adam more reliable than Allen, Adrian ok,
-// Cameron almost never got it in.
+// Extra miss chance on a fast serve: Alex and Max most reliable, Allen and Adrian shakier, Cameron worst (Adam never fast-serves).
 const FAST_SERVE_ERR = { Alex: 0.04, Max: 0.04, Adam: 0.07, Allen: 0.10, Adrian: 0.12, Cameron: 0.22 };
 const FAST_SERVE_BITE = 0.10;   // extra pressure when a fast serve lands
 // Heavier serves: Adam chopped a lot on serve (backspin); Alex also had a curve serve.
@@ -222,14 +222,15 @@ const head = (i, x, y, t, o = {}) => spr(x, y, curlyAdam && PLAYERS[i].headThen 
 // ═════════════ engine ═════════════
 const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / Math.sqrt(0.5); };
 function pickMove(mv) { let x = Math.random(); for (const k in mv) { x -= mv[k]; if (x <= 0) return k; } return "normal"; }
-// one rally, shot by shot. Each shot: make chance = form-adjusted consistency − the move's own risk − incoming pressure × (1 − return skill)
-// momentum: some players start hot or tighten up when they're ahead
+// one rally, shot by shot. Shot make chance = form-adjusted consistency − move risk − incoming pressure × (1 − return skill)
+// − shots already played × RALLY_PRESSURE × (1 − composure); serves skip those and get +6%, capped at 99.8%.
+// Per-player quirks: start hot (early), tighten up with a lead (choke), try harder late (tryhard).
 function pointCons(m, side) {
   const pl = PLAYERS[m.p[side]], me = m.s[side], them = m.s[1 - side];
   let c = m.cons[side];
   if (pl.early && me + them < 8) c += pl.early;
   if (pl.choke && me >= pl.choke.from && me - them >= pl.choke.lead) c -= pl.choke.amt;
-  if (pl.tryhard && me + them >= pl.tryhard.from) c += pl.tryhard.amt;   // Alex puts his foot down halfway through
+  if (pl.tryhard && me + them >= pl.tryhard.from) c += pl.tryhard.amt;   // Alex puts his foot down from 11 total points
   return c;
 }
 // In practice Adam and Allen drill one thing: Allen blasts smashes, Adam chops them back.
@@ -254,19 +255,19 @@ function rally(m, server) {
       if (n > 0 && miss === "net" && Math.random() < 0.06) { made = true; clip = true; miss = null; }
       if (miss === "long") over = 1 + Math.floor(Math.random() * 3);   // misses the far edge by 1, 2 or 3 px
     }
-    // serve fault: everybody gets ONE do-over, then serves again (only a second fault loses the point)
+    // serve fault: one do-over; a second fault loses the point
     if (n === 0 && !made) {
       if (serveDoOver === 0) { serveDoOver = 1; continue; }
     }
     // once in a while a good shot catches the far edge of the table and dies there: unreturnable, and you say "sorry"
     const edge = made && !clip && n > 0 && Math.random() < 0.004;
-    // and a wall shot can come off the wall and just roll dead on the table: unreturnable "roller"
+    // and a wall shot can come off the wall, roll to the far end and drop off the table: unreturnable "roller"
     const roll = made && !clip && !edge && move === "wall" && n > 0 && Math.random() < 0.04;
     shots.push({ by, move, made, miss: edge || roll ? null : miss, clip, edge, roll, over });
     if (!made) return { winner: 1 - by, shots };
     if (edge || roll) return { winner: by, shots };
     // "bite": how much a player's shots hurt (Adam: steady, no killer shot)
-    const th = pl.tryhard && m.s[0] + m.s[1] >= pl.tryhard.from ? pl.tryhard : null;   // Alex turns it up after halfway
+    const th = pl.tryhard && m.s[0] + m.s[1] >= pl.tryhard.from ? pl.tryhard : null;   // Alex turns it up from 11 total points
     inP = n === 0 ? pl.serve + (th ? th.serve : 0) + (move === "wallserve" ? pl.wallBite : 0) + (move === "fastserve" ? FAST_SERVE_BITE : 0) + (move === "chopserve" ? CHOP_SERVE_BITE : 0) + (move === "curveserve" ? CURVE_SERVE_BITE : 0)
       : MOVES[move].p * (pl.bite ?? 1) * (th ? 1.5 : 1); by = 1 - by; n++;
   }
@@ -308,7 +309,7 @@ function settle(m) {   // a winning challenger swaps places with the one above; 
   if (m.practice) return { win, lose, climbed: false, practice: true };
   const climbed = win === ch;
   if (climbed) { const r = L.ladder.indexOf(def); L.ladder[r] = ch; L.ladder[r + 1] = def; }
-  L.block = { a: lose, b: win };   // the loser can't challenge the winner in the very next match
+  L.block = { a: lose, b: win };   // the loser can't challenge the winner in the next ladder match
   L.last = { winner: win, loser: lose, climbed };
   return { win, lose, climbed };
 }
@@ -344,7 +345,7 @@ function endPoint(m, r) {
   const last = r.shots[r.shots.length - 1], who = PLAYERS[m.p[last.by]].name;
   log(`${r.shots.map(s => PLAYERS[m.p[s.by]].name[0] + ":" + s.move + (s.edge || s.roll ? "!" : "")).join(" ")}  → ${who} ${last.roll ? "off the wall and it rolls dead on the table" : last.edge ? "clips the table edge and it drops (sorry)" : ["serve", "wallserve", "fastserve", "chopserve", "curveserve"].includes(last.move) ? "faults the serve" : last.miss === "net" ? "into the net" : "long"} · ${m.s[0]}-${m.s[1]}`);
   if (over(m)) return endMatch(m);
-  // the LED's play-by-play: notable points get a one-word call-out in the point winner's colour before the score
+  // the LED's play-by-play: notable points get a short call-out in the point winner's colour before the score
   const call = callout(r), toScore = () => { scene = { kind: "score", m, dur: 900, next: () => startPoint(m) }; };
   if (call) scene = { kind: "call", m, s: call, c: COL(m.p[r.winner]), dur: 1100, next: toScore }; else toScore();
 }
@@ -360,7 +361,7 @@ function callout(r) {
   const n = r.shots.length, last = r.shots[n - 1], prev = r.shots[n - 2];
   if (["serve", "wallserve", "fastserve", "chopserve", "curveserve"].includes(last.move)) return pickC("fault");
   if (r.shots.some(s => s.clip || s.edge)) return pickC("sorry");   // nicked the net and it went over, or caught the table edge and dropped
-  if (r.shots.some(s => s.roll)) return pickC("roller");            // came off the wall and rolled dead on the table
+  if (r.shots.some(s => s.roll)) return pickC("roller");            // came off the wall, rolled to the far end and dropped off the table
   if (!last.made && last.miss === "long" && last.move === "smash") return pickC("ouch");   // a wild smash whips straight at the other player
   if (!last.made && last.miss === "long" && last.over === 1) return pickC("close");        // missed the far edge by a single pixel
   if (n === 2) return prev.move === "wallserve" ? pickC("wallace") : pickC("ace");
@@ -397,8 +398,8 @@ function spline(pts, p) {   // smooth Catmull-Rom through [p, y] keyframes
   return 0.5 * ((2 * y1) + (-y0 + y2) * u + (2 * y0 - 5 * y1 + 4 * y2 - y3) * u2 + (-y0 + 3 * y1 - 3 * y2 + y3) * u3);
 }
 // Key heights (rows) for a shot flying left → right. Net sits at columns 15–16, rows 4–5; every arc is in rows 0–3
-// while crossing it (p 0.44–0.56) and only drops to the table (row 5) on the far side of its bounce. Only the two
-// wall shots touch row 0. (Tests verify all of this for every move.)
+// while crossing it (p 0.44–0.56). Shots touch the table (row 5) at their bounce; only the two wall shots touch
+// row 0. (Self-tests check net clearance, panel bounds and row 0 for every move.)
 const ARCS = {
   normal:    [[0, 4], [0.28, 1.0], [0.50, 2.0], [0.72, 5], [1, 4.2]],
   chop:      [[0, 4], [0.26, 2.4], [0.50, 2.4], [0.72, 5], [1, 4.2]],
@@ -414,7 +415,7 @@ const ARCS = {
   smash:     [[0, 4.2], [0.08, 2.6], [0.22, 0.9], [0.50, 1.8], [0.64, 5], [1, 4.2]],   // starts where the incoming ball was, whips up to the raised blade (row 1), slams down
   clip:      [[0, 4], [0.30, 1.6], [0.50, 4.0], [0.62, 3.2], [0.74, 5], [1, 4.2]],    // nicks the net top and goes over
   edge:      [[0, 4], [0.35, 1.0], [0.66, 2.4], [0.86, 5], [0.94, 5], [1, 8.5]],      // catches the far table edge and drops
-  roll:      [[0, 4], [0.16, 1.2], [0.30, 0], [0.52, 2.4], [0.70, 5], [1, 5]],        // off the wall, lands on the table, rolls to a stop
+  roll:      [[0, 4], [0.16, 1.2], [0.30, 0], [0.52, 2.4], [0.70, 5], [1, 5]],        // off the wall, lands on the table, then rolls off the far end
 };
 function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side view, left player hits from x=8
   const fromL = s.by === 0, X = q => fromL ? 8 + q * 15 : 23 - q * 15;
@@ -425,7 +426,6 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
     return [X(q), y];
   }
   // A net miss: the ball loops into the net face/top (meets the net column at row 4) and drops straight down it.
-  // (No snapping the arc height to the net top, which made it pop up onto the net and slide down.)
   if (!s.made && s.miss === "net") {
     const hitX = fromL ? NET : NET + 1;
     if (p <= 0.55) { const u = p / 0.55; return [fromL ? 8 + u * (hitX - 8) : 23 - u * (23 - hitX), 4 - Math.sin(Math.PI * u) * 2.2]; }
@@ -438,7 +438,7 @@ function ballAt(s, p) {   // ball position for a shot at progress p (0..1), side
   if (pf) p = (p - pf) / (1 - pf);
   if (!s.made) {
     if (s.move === "smash") return [X(p * 17 / 15), 4.2 - Math.min(1, p * 3) * 0.8];   // a wild smash whips straight at the other player (col 25 / 6)
-    // long / wide: sails past the far end of the table without landing and drops off beyond it, over by 1-3 px
+    // long miss: sails past the far end of the table without landing and drops off beyond it, over by 1-3 px
     const k = (14 + (s.over ?? 2)) / 15, edgeP = (14.5 / 15) / k;
     const y = p < edgeP ? spline([[0, 4], [0.25, 1.7], [0.6, 1.2], [1, 3.2]], p / edgeP) : 3.2 + (p - edgeP) / (1 - edgeP) * 5.3;
     return [X(p * k), y];
@@ -466,8 +466,8 @@ function drawRally(sc, k, t) {
   // held in the player's own hand — right-handers (Alex, Max, Adrian, Cameron) on the VIEWER'S LEFT of their face,
   // lefty Adam on the VIEWER'S RIGHT — whichever end of the table they're on. Adam's backhand reaches across;
   // Allen's penhold blade is held upright like a pen by a bare hand; a smash swings up over the head.
-  // Paddles glide along their path every frame (smoothstep, continuous position) instead of snapping between
-  // 3 key frames: rest → contact over the first 25% of the shot, then back to rest by 55%.
+  // Paddles glide along their path every frame (smoothstep, continuous position): rest → contact over the first
+  // 25% of the shot, then back to rest by 55% (scoop shots follow the wait and flight instead).
   const along = (path, u) => {   // point on the polyline, u 0..1 eased
     u = clamp(u, 0, 1); u = u * u * (3 - 2 * u);
     const seg = u * (path.length - 1), i = Math.min(path.length - 2, Math.floor(seg)), f = seg - i;
@@ -486,16 +486,16 @@ function drawRally(sc, k, t) {
     if (cur && cur.by === side) {
       if (scoopShot) {
         const pf = preFrac(cur);
-        if (p < pf) u = 0.5 * (p / pf);                                  // dips low while the ball drops
+        if (p < pf) u = 0.5 * (p / pf);                                  // slides low while the ball drops
         else { const fl = (p - pf) / (1 - pf); if (fl < 0.3) u = 0.5 + 0.5 * (fl / 0.3); else if (fl < 0.65) u = 1 - (fl - 0.3) / 0.35; }
       } else { if (p < hitWin) u = p / hitWin; else if (p < retEnd) u = 1 - (p - hitWin) / (retEnd - hitWin); }
     }
     const [x, y] = along(path, u);
     if (u > 0.03 && u < 0.97) { const [tx, ty] = along(path, Math.max(0, u - 0.22)); pixel(tx, ty, 0x601010); }   // swing trail
-    // everyone gets the chunky 2x2 red blade; what's under it tells you the grip:
-    // a wooden handle for shakehand, two bare fingers pinching the blade for Allen's penhold
+    // everyone gets the chunky 2x2 red blade; what's beside or below it tells you the grip:
+    // a wooden handle underneath for shakehand, two bare fingers pinching the side for Allen's penhold
     pixel(x, y - 1, PAL.R); pixel(x + 1, y - 1, PAL.R); pixel(x, y, PAL.R); pixel(x + 1, y, PAL.R);
-    if (P.pen) { pixel(x - 1, y - 1, 0xe89a6a); pixel(x - 1, y, 0xe89a6a); }   // bare fingers pinching the side of the blade (blends into the face if drawn below)
+    if (P.pen) { pixel(x - 1, y - 1, 0xe89a6a); pixel(x - 1, y, 0xe89a6a); }   // bare fingers pinching the side of the blade
     else pixel(x, y + 1, 0x8a4a10);
   };
   paddle(0); paddle(1);
@@ -521,7 +521,8 @@ function drawRally(sc, k, t) {
   }
   if (cur.clip && Math.abs(p - 0.5) < 0.07) { pixel(x - 1, 4, 0xffffff); pixel(x, 4, 0xffffff); pixel(x + 1, 4, 0xffffff); }   // clips the net top
   if (cur.edge && p > 0.84 && p < 0.95) { const ex = cur.by === 0 ? TABLE_R : TABLE_L; pixel(ex, 5, 0xffffff); pixel(ex, 6, 0xffffff); }   // clips the far table edge
-  // ball colour says the shot: smash (and the fast roller) red-orange, chop icy blue, curve violet, snake green, fast serve yellow
+  // ball colour says the shot: smash and the fast roller red-orange, chop/chopserve icy blue, curve/curveserve violet,
+  // snake green, fast serve yellow, delay cyan, everything else orange
   pixel(x, y, cur.roll ? 0xff5020 : { smash: 0xff5020, chop: 0x80d0ff, chopserve: 0x80d0ff, curve: 0xc080ff, curveserve: 0xc080ff, snake: 0x50ff70, fastserve: 0xffe050, delay: 0x60ffe0 }[cur.move] ?? 0xffa040);
 }
 function drawScore(m, t) {
@@ -538,7 +539,7 @@ function drawScore(m, t) {
   }
 }
 // 5x7 block letters for the big moments: 7 rows tall (fills the panel's height) and bold enough to read.
-// "ICE BATH!" at this size is 39 px wide, too wide for 32, so it flashes as two pages: ICE → BATH! → ICE → BATH! …
+// "ICE BATH!" at this size is wider than 32 px, so it flashes as two pages: ICE → BATH! → ICE → BATH! …
 const BIG7 = {
   I: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
   C: [".####", "#....", "#....", "#....", "#....", "#....", ".####"],
@@ -682,7 +683,7 @@ function fillSelects() {
 }
 
 // ═════════════ move showcase: every shot on a loop ═════════════
-// Each tile replays one shot forever with the same drawRally() the game uses, so what you see is exactly what happens in play.
+// Each tile loops its shots with the same drawRally() the game uses, so what you see is exactly what happens in play.
 const DEMOS = [
   ["Flat shot (Alex, shakehand)", "normal", { m: [0, 3], by: 0 }],
   ["Allen's penhold drive", "normal", { m: [3, 1], by: 0 }],
@@ -880,7 +881,7 @@ function runTests() {
   const fitRec = (w, l) => { const [a, b] = statRecStrs(w, l); return text_ink_width(a) + text_ink_width(b) <= 32; };
   const stOk = statRecStrs(62, 18).join(" ") === "62W 18L" && statRecStrs(999, 999).join(" ") === "999W 999L" && statRecStrs(1000, 0).join(" ") === "1.0K 0" && statRecStrs(123456, 9999).join(" ") === "123K 9.9K" && fitRec(999, 999) && fitRec(1000, 1000) && fitRec(123456, 999999) && fitRec(999999, 999999);
   ok("stats: W/L below 1000, K from 1000, all record pairings fit 32px statically", stOk);
-  // engine smoke: rallies + instant matches run with finite timing; walk a full match through the scene functions
+  // engine smoke: rallies run with finite timing and ball positions; fast-played matches finish
   let engineOk = true, detail = "";
   try {
     for (let k = 0; k < 300; k++) {

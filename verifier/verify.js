@@ -352,7 +352,7 @@ for (const byFirst of [0, 1]) {
       addScene(`sensors_${pi}_${ki}`, "sensors", { b: v.b, bs: v.bs, t: v.t }, k, 1000 + ki * 733);
     }
   }
-  // stats carousel: rank order, win% + bar, record, 10k scrolling, zero-game fallback, cycle wrap
+  // ladder loop stats cards: rank order, win% card then record card, cycle wrap
   const statsKs = [0, 700, 1499, 1500, 2200, 2999, 3000, 4500, 6000, 7500, 9000, 10500, 12000, 13500, 15000, 16500, 17999];
   for (let i = 0; i < statsKs.length; i++) {
     addScene(`stats_${i}`, "ladder", Object.assign({ bd: 0 }, pbase), statsKs[i], 1000 + i * 37);

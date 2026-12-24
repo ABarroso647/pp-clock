@@ -175,7 +175,7 @@ end
 var snapp = factory()
 print("S", snapp.snum(0) + "," + snapp.snum(999) + "," + snapp.snum(1000) + "," + snapp.snum(1234) + "," + snapp.snum(9999) + "," + snapp.snum(10000) + "," + snapp.snum(123456) + "," + snapp.snum(1000000))
 
-# forced Alex loss: result -> ice bath -> ladder banner -> next match, driven by frames
+# forced Alex loss: result -> ice bath -> next match, driven by frames
 var ic = cases["ice"]
 _now = ic["seed"]
 store.reset()
@@ -267,7 +267,7 @@ store.vals["sched"] = true
 display.on = true
 var sa = factory()
 var g1 = _at(sa, 22, 59) + _at(sa, 23, 0) + _at(sa, 3, 0)
-display.on = true   # manual wake in the night (double-press select) must stick until the next switch time
+display.on = true   # waking the screen by hand in the night must stick until the next switch time
 g1 += _at(sa, 3, 1) + _at(sa, 8, 0) + _at(sa, 23, 0) + _at(sa, 8, 0)
 var sb = factory()
 var g2 = _at(sb, -1, -1) + _at(sb, 12, 0)   # time not known yet: leave the screen alone
